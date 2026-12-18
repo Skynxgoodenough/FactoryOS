@@ -1,0 +1,1888 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,minimum-scale=1.0,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#315efb">
+<title>FactoryOS v4.2 — Job-Work Bag Factory Manager</title>
+<!-- SheetJS for Excel (.xlsx) Backup & Restore -->
+<script src="js/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#f4f6fa;
+  --panel:#ffffff;
+  --panel-alt:#f8fafc;
+  --ink:#172033;
+  --muted:#718096;
+  --line:#e7ebf2;
+  --brand:#315efb;
+  --brand-hover:#2448cc;
+  --brand2:#eaf0ff;
+  --green:#16845b;
+  --green-bg:#ecfdf5;
+  --red:#d34d57;
+  --red-bg:#fef2f2;
+  --amber:#b7791f;
+  --amber-bg:#fffbeb;
+  --slate-bar:#94a3b8;
+  --shadow:0 1px 3px rgba(23,32,51,.04),0 6px 20px rgba(23,32,51,.04);
+  --shadow-lg:0 20px 50px rgba(23,32,51,.16);
+  --radius:14px;
+  --radius-sm:10px;
+  --font:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+}
+
+/* Theme Presets */
+body[data-theme="dark"]{
+  --bg:#0f172a;--panel:#1e293b;--panel-alt:#172033;--ink:#f1f5f9;--muted:#94a3b8;--line:#334155;
+  --brand:#3b82f6;--brand-hover:#60a5fa;--brand2:#1e3a5f;
+  --green-bg:#064e3b;--red-bg:#450a0a;--amber-bg:#451a03;
+  --shadow:0 4px 20px rgba(0,0,0,.25);
+}
+body[data-theme="midnight"]{
+  --bg:#090d16;--panel:#121927;--panel-alt:#0e1420;--ink:#edf3ff;--muted:#94a3b8;--line:#233044;
+  --brand:#6366f1;--brand-hover:#818cf8;--brand2:#1e2442;
+  --green-bg:#064e3b;--red-bg:#450a0a;--amber-bg:#451a03;
+  --shadow:0 8px 30px rgba(0,0,0,.35);
+}
+body[data-theme="blue"]{
+  --bg:#eef5fc;--panel:#ffffff;--panel-alt:#f4f9ff;--brand:#0284c7;--brand-hover:#0369a1;
+  --brand2:#e0f2fe;--ink:#0c2340;--line:#cfe2f2;
+}
+body[data-theme="forest"]{
+  --bg:#f0f6f2;--panel:#ffffff;--panel-alt:#f5faf7;--ink:#132a1e;--muted:#527060;--line:#d4e5da;
+  --brand:#16845b;--brand-hover:#0f6b48;--brand2:#e3f5ec;
+}
+body[data-theme="rose"]{
+  --bg:#fcf2f5;--panel:#ffffff;--panel-alt:#fdf7f9;--ink:#3b1d28;--muted:#8a6573;--line:#edd8e0;
+  --brand:#be185d;--brand-hover:#9d174d;--brand2:#fce7f3;
+}
+body[data-theme="sand"]{
+  --bg:#f7f3eb;--panel:#fffdf9;--panel-alt:#faf6ef;--ink:#352c1e;--muted:#7a6f5b;--line:#e6dcc8;
+  --brand:#b7791f;--brand-hover:#925f16;--brand2:#fef3c7;
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font);-webkit-font-smoothing:antialiased;touch-action:pan-x pan-y;overscroll-behavior:none}
+body{transition:background .2s ease,color .2s ease}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;transition:all .14s ease}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.5;cursor:not-allowed}
+
+.app{max-width:1440px;margin:0 auto;padding:14px 18px 110px}
+
+/* Unified Topbar */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:10px 14px;margin-bottom:16px;box-shadow:var(--shadow);
+  position:sticky;top:8px;z-index:25;backdrop-filter:blur(10px);
+}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{
+  width:38px;height:38px;border-radius:10px;background:var(--brand);color:#fff;
+  display:grid;place-items:center;font-weight:900;font-size:16px;letter-spacing:-1px;flex-shrink:0;
+  box-shadow:0 4px 12px rgba(49,94,251,.25);
+}
+.brand h1{margin:0;font-size:16px;font-weight:850;letter-spacing:-.4px;display:flex;align-items:center;gap:6px}
+.brand .ver{font-size:10px;font-weight:800;background:var(--brand2);color:var(--brand);padding:2px 6px;border-radius:6px}
+.brand p{margin:1px 0 0;color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+.headerControls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hGroup{display:inline-flex;align-items:center;gap:4px;background:var(--panel-alt);border:1px solid var(--line);border-radius:10px;padding:3px}
+.hBtn{border:0;background:transparent;color:var(--ink);padding:5px 9px;border-radius:7px;font-size:12px;font-weight:700}
+.hBtn:hover{background:var(--brand2);color:var(--brand)}
+.hMonthInput{border:0;background:transparent;color:var(--ink);font-size:12.5px;font-weight:750;padding:4px 6px;outline:none;max-width:132px}
+.hSelect{border:0;background:transparent;color:var(--ink);font-size:12.5px;font-weight:750;padding:5px 8px;outline:none;cursor:pointer;max-width:150px}
+.hSelect option{background:var(--panel);color:var(--ink)}
+.cmdBtn{
+  display:inline-flex;align-items:center;gap:8px;padding:7px 11px;
+  border:1px solid var(--line);border-radius:10px;background:var(--panel-alt);
+  color:var(--muted);font-size:12px;font-weight:650;
+}
+.cmdBtn:hover{border-color:var(--brand);color:var(--brand);background:var(--brand2)}
+.cmdKbd{font-size:10px;font-weight:800;padding:1px 5px;border-radius:5px;background:var(--panel);border:1px solid var(--line)}
+.hClock{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 10px;
+  border:1px solid var(--line);border-radius:10px;background:var(--panel-alt);
+  font-size:12px;font-weight:750;font-variant-numeric:tabular-nums;
+}
+
+/* Pages & Headings */
+.page{display:none;animation:pageIn .16s ease}
+.page.active{display:block}
+@keyframes pageIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.heading{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:2px 0 14px;flex-wrap:wrap}
+.heading h2{margin:0;font-size:22px;letter-spacing:-.6px;font-weight:850}
+.heading p{margin:2px 0 0;color:var(--muted);font-size:13px}
+
+/* Grids, Cards & Panels */
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.grid.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.stat{padding:15px 16px;display:flex;flex-direction:column;gap:4px}
+.statTop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.stat .label{color:var(--muted);font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+.statIcon{width:30px;height:30px;border-radius:8px;background:var(--brand2);color:var(--brand);display:grid;place-items:center;flex-shrink:0}
+.statIcon svg{width:16px;height:16px}
+.stat .value{font-size:24px;font-weight:850;letter-spacing:-.7px;font-variant-numeric:tabular-nums}
+.stat small{color:var(--muted);font-size:11.5px}
+.panel{padding:18px;margin-bottom:14px}
+.panelhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px;flex-wrap:wrap}
+.panel h3{margin:0;font-size:15px;font-weight:800;letter-spacing:-.2px}
+.two{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.formgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+
+/* Forms & Buttons */
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:11.5px;color:var(--muted);font-weight:700}
+.field input,.field select,.field textarea,.inlineInput{
+  width:100%;border:1px solid var(--line);background:var(--panel);color:var(--ink);
+  border-radius:var(--radius-sm);padding:9px 11px;outline:none;min-width:0;
+}
+.field input:focus,.field select:focus,.field textarea:focus,.inlineInput:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand2)}
+.monthpick{background:var(--panel);border:1px solid var(--line);padding:8px 11px;border-radius:var(--radius-sm);color:var(--ink);font-size:13px;outline:none}
+.btn{
+  border:1px solid transparent;border-radius:var(--radius-sm);padding:9px 14px;
+  background:var(--brand);color:#fff;font-weight:750;font-size:13px;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;
+}
+.btn:hover{background:var(--brand-hover)}
+.btn.glow{box-shadow:0 6px 18px rgba(49,94,251,.32)}
+.btn.secondary{background:var(--brand2);color:var(--brand)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{background:var(--brand2);border-color:var(--brand);color:var(--brand)}
+.btn.danger{background:var(--red-bg);color:var(--red);border-color:rgba(211,77,87,.25)}
+.btn.small{padding:6px 10px;font-size:12px;border-radius:8px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* Production Entry Studio */
+.studioTopBar{
+  display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--line);
+}
+.shiftSeg{display:inline-flex;background:var(--panel-alt);border:1px solid var(--line);border-radius:99px;padding:4px;gap:4px}
+.shiftSegBtn{border:0;background:transparent;color:var(--muted);padding:8px 16px;border-radius:99px;font-size:12.5px;font-weight:800;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.shiftSegBtn.active{background:var(--brand);color:#fff;box-shadow:0 4px 12px rgba(49,94,251,.25)}
+.chipBarLabel{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.clientChips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.clientChip{
+  border:1.5px solid var(--line);background:var(--panel-alt);color:var(--ink);
+  border-radius:99px;padding:7px 14px;font-size:12.5px;font-weight:750;
+  display:inline-flex;align-items:center;gap:7px;
+}
+.clientChip:hover,.clientChip.active{border-color:var(--brand);background:var(--brand2);color:var(--brand)}
+.chipBadge{font-size:10.5px;font-weight:850;padding:1px 7px;border-radius:99px;background:var(--brand);color:#fff;font-variant-numeric:tabular-nums}
+.studioCardsGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-bottom:14px}
+.entryCard{border:1.5px solid var(--line);border-radius:14px;padding:14px;background:var(--panel-alt);display:flex;flex-direction:column;gap:12px}
+.entryCard.hasQty{border-color:var(--brand);background:var(--panel);box-shadow:0 8px 22px rgba(49,94,251,.09)}
+.entryCardHead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.entryCardHead strong{font-size:15px;font-weight:850}
+.entryRatePill{font-size:11px;font-weight:750;color:var(--brand);background:var(--brand2);padding:2px 8px;border-radius:99px}
+.entryRemoveBtn{border:0;background:transparent;color:var(--muted);padding:3px 7px;border-radius:6px;font-size:14px}
+.entryRemoveBtn:hover{background:var(--red-bg);color:var(--red)}
+.entryCounterRow{display:grid;grid-template-columns:44px 1fr 44px;gap:8px;align-items:center}
+.stepperBtn{height:44px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;font-size:20px;font-weight:800;display:grid;place-items:center}
+.stepperBtn:hover{border-color:var(--brand);background:var(--brand2);color:var(--brand)}
+.entryBagInput{height:44px;width:100%;text-align:center;font-size:22px;font-weight:900;font-variant-numeric:tabular-nums;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);outline:none}
+.entryBagInput:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand2)}
+.presetPills{display:flex;flex-wrap:wrap;gap:6px}
+.presetPill{flex:1;min-width:44px;border:1px solid var(--line);background:var(--panel);color:var(--green);border-radius:8px;padding:6px 4px;font-size:12px;font-weight:800}
+.presetPill:hover{border-color:var(--green);background:var(--green-bg)}
+.liveShiftBar{
+  position:sticky;bottom:84px;z-index:20;margin-top:12px;
+  background:var(--panel);border:1.5px solid var(--brand);border-radius:14px;
+  padding:12px 16px;box-shadow:var(--shadow-lg);
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+}
+.liveShiftStats{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.liveStat span{display:block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.liveStat strong{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums}
+.liveStat strong.accent{color:var(--brand)}
+
+/* Simple Monthly Production List */
+.prodListTable th,.prodListTable td{vertical-align:top;padding:10px 12px}
+.prodListTable tr.is-empty td{color:var(--muted);opacity:.65}
+.prodEntryRow{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:2px 0;font-size:13px;line-height:1.45;
+}
+.prodEntryRow strong{font-weight:750;font-variant-numeric:tabular-nums}
+.prodEntryActions{display:none;align-items:center;gap:3px;flex-shrink:0}
+.prodListTable.edit-mode .prodEntryActions{display:inline-flex}
+.chipIconBtn{
+  border:0;background:transparent;color:var(--muted);width:24px;height:24px;
+  border-radius:6px;display:inline-grid;place-items:center;padding:0;
+}
+.chipIconBtn:hover{background:var(--brand2);color:var(--brand)}
+.chipIconBtn.del:hover{background:var(--red-bg);color:var(--red)}
+.chipIconBtn svg{width:13px;height:13px}
+.prodMonthlyTotalRow td{
+  background:var(--brand2);font-weight:850;color:var(--brand);
+  border-top:2px solid var(--brand);padding:12px;font-size:13.5px;
+  font-variant-numeric:tabular-nums;
+}
+
+/* Tables */
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--line);background:var(--panel-alt);font-weight:800}
+td{padding:10px 12px;border-bottom:1px solid var(--line);font-size:13px;font-variant-numeric:tabular-nums;vertical-align:top}
+tbody tr:hover{background:rgba(49,94,251,.025)}
+tr:last-child td{border-bottom:0}
+
+/* Pills & Utilities */
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:800;background:var(--brand2);color:var(--brand);white-space:nowrap}
+.pill.green{background:var(--green-bg);color:var(--green)}
+.pill.red{background:var(--red-bg);color:var(--red)}
+.pill.amber{background:var(--amber-bg);color:var(--amber)}
+.muted{color:var(--muted)}
+.mini{font-size:11.5px;color:var(--muted)}
+.money{font-variant-numeric:tabular-nums}
+.empty{text-align:center;color:var(--muted);padding:24px 12px;font-size:13px}
+.bar{height:8px;background:var(--panel-alt);border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.bar span{display:block;height:100%;background:var(--brand);border-radius:99px;transition:width .3s ease}
+.backlink{border:0;background:none;color:var(--brand);padding:0;font-weight:750;font-size:12.5px}
+.payment-red{color:var(--red)!important;font-weight:750}
+.stockgood{color:var(--green);font-weight:800}
+.stockbad{color:var(--red);font-weight:800}
+
+/* Client / Staff Cards */
+.clientlist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.clientitem{border:1px solid var(--line);border-radius:12px;padding:14px;text-align:left;background:var(--panel);color:inherit}
+.clientitem:hover{border-color:var(--brand);box-shadow:var(--shadow)}
+.clientitem strong{display:block;font-size:14px}
+.clientitem small{color:var(--muted)}
+.clientitem .due{margin-top:8px;font-weight:850;font-variant-numeric:tabular-nums}
+.rawOrder{border:1px solid var(--line);border-radius:13px;padding:15px;margin:10px 0;background:var(--panel)}
+
+/* Attendance */
+.attendance-wrap{max-width:100%;overflow:auto}
+.attendance-wrap table{min-width:max-content}
+.attendance-wrap th,.attendance-wrap td{padding:6px 5px;text-align:center;vertical-align:middle}
+.attendance-wrap td:first-child,.attendance-wrap th:first-child{position:sticky;left:0;background:var(--panel);text-align:left;z-index:2;border-right:1px solid var(--line)}
+.attendance-code{width:46px;min-width:46px;text-align:center;border:1px solid var(--line);border-radius:6px;padding:6px 2px;text-transform:uppercase;font-weight:800;background:var(--panel);color:var(--ink)}
+.attendance-code:focus{border-color:var(--brand);background:var(--brand2);outline:none}
+
+/* Quick Actions & Alerts */
+.homeQuickActions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:0 0 14px}
+.quickAction{display:flex;align-items:center;gap:10px;min-height:50px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);text-align:left;box-shadow:var(--shadow)}
+.quickAction:hover{border-color:var(--brand);transform:translateY(-1px)}
+.quickAction .qaIco{width:30px;height:30px;flex:0 0 30px;border-radius:8px;display:grid;place-items:center;background:var(--brand2);color:var(--brand)}
+.quickAction .qaIco svg{width:16px;height:16px}
+.quickAction strong{font-size:12.5px;font-weight:750}
+.quickAction.primary{border-color:var(--brand);background:var(--brand);color:#fff}
+.quickAction.primary .qaIco{background:rgba(255,255,255,.22);color:#fff}
+.homeAlert{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.homeAlert:last-child{border-bottom:0}
+.homeAlertIcon{width:28px;height:28px;flex:0 0 28px;border-radius:8px;display:grid;place-items:center;background:var(--brand2);color:var(--brand);font-weight:850}
+.homeAlert.warn .homeAlertIcon{background:var(--amber-bg);color:var(--amber)}
+.homeAlert.good .homeAlertIcon{background:var(--green-bg);color:var(--green)}
+.activityItem{display:flex;align-items:center;gap:11px;padding:10px 0;border-bottom:1px solid var(--line)}
+.activityItem:last-child{border-bottom:0}
+.activityIcon{width:32px;height:32px;flex:0 0 32px;border-radius:9px;display:grid;place-items:center;background:var(--brand2);color:var(--brand);font-weight:800}
+.activityMain{min-width:0;flex:1}
+.activityMain strong{display:block;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.activityMain small{display:block;color:var(--muted);font-size:11px}
+.activityValue{font-size:12.5px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* SVG Charts */
+.svgChartWrap{position:relative;width:100%;overflow:hidden}
+.svgChartWrap svg{display:block;width:100%;height:auto}
+.chartTooltip{position:fixed;pointer-events:none;z-index:90;background:#172033;color:#fff;padding:6px 10px;border-radius:8px;font-size:11.5px;font-weight:700;box-shadow:var(--shadow-lg);opacity:0;transition:opacity .1s;white-space:nowrap}
+.chartTooltip.show{opacity:1}
+.donutLayout{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.donutLegend{flex:1;min-width:150px;display:grid;gap:10px}
+.legendRow{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px}
+.legendDot{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:7px}
+
+/* Bottom Navigation Dock */
+.tabs{
+  position:fixed;z-index:35;left:50%;transform:translateX(-50%);bottom:12px;
+  width:min(calc(100% - 24px),640px);border-radius:16px;padding:6px;
+  box-shadow:0 12px 36px rgba(23,32,51,.14);background:var(--panel);border:1px solid var(--line);
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;
+}
+.tab{border:0;background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 4px;border-radius:11px;font-weight:750;font-size:11px}
+.tab svg{width:18px;height:18px}
+.tab.active{background:var(--brand2);color:var(--brand)}
+.more-menu{
+  display:none;position:fixed;z-index:40;bottom:84px;left:50%;transform:translateX(-50%);
+  width:min(calc(100% - 24px),460px);padding:12px;background:var(--panel);
+  border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-lg);
+}
+.more-menu.show{display:block}
+.more-menu-title{padding:2px 8px 8px;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.more-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.more-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border:1px solid transparent;border-radius:11px;background:var(--panel-alt);color:var(--ink);text-align:left}
+.more-menu button:hover{border-color:var(--brand);background:var(--brand2)}
+.more-menu .mIco{width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center;background:var(--panel);color:var(--brand);border-radius:8px;border:1px solid var(--line)}
+.more-menu strong{display:block;font-size:12.5px}
+.more-menu small{display:block;font-size:10.5px;color:var(--muted)}
+
+/* Modals, Command Palette & Toast */
+.modalback{position:fixed;inset:0;background:rgba(23,32,51,.5);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:16px;z-index:60}
+.modalback.show{display:flex}
+.modal{width:min(540px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;max-height:90vh;overflow:auto;box-shadow:var(--shadow-lg)}
+.modalhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.modalhead h3{margin:0;font-size:16px;font-weight:850}
+.close{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:8px;padding:4px 9px}
+.cmdBack{position:fixed;inset:0;background:rgba(23,32,51,.5);backdrop-filter:blur(4px);display:none;align-items:flex-start;justify-content:center;padding:10vh 16px 16px;z-index:70}
+.cmdBack.show{display:flex}
+.cmdBox{width:min(560px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-lg);overflow:hidden}
+.cmdInputWrap{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.cmdInput{border:0;background:transparent;color:var(--ink);font-size:15px;width:100%;outline:none}
+.cmdList{max-height:360px;overflow:auto;padding:8px}
+.cmdItem{width:100%;border:0;background:transparent;color:var(--ink);text-align:left;padding:10px 12px;border-radius:10px;display:flex;align-items:center;justify-content:space-between}
+.cmdItem:hover{background:var(--brand2);color:var(--brand)}
+.cmdGroup{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:8px 12px 4px}
+.toast{position:fixed;bottom:86px;left:50%;transform:translateX(-50%) translateY(10px);background:#172033;color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:.2s ease;z-index:95;box-shadow:var(--shadow-lg)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.footer{text-align:center;color:var(--muted);font-size:11.5px;padding:16px 0 8px}
+
+/* Settings */
+.settingsLayout{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;align-items:start}
+.themeGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:9px;margin:8px 0 14px}
+.themeCard{border:2px solid var(--line);border-radius:11px;padding:7px;background:var(--panel);text-align:left;color:var(--ink)}
+.themeCard.selected{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand2)}
+.themeSwatch{height:36px;border-radius:7px;border:1px solid rgba(100,116,139,.18);padding:5px;display:flex;flex-direction:column;justify-content:space-between;margin-bottom:6px}
+.themeSwatchBar{height:6px;width:55%;border-radius:99px}
+.accentDots{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.accentDot{width:24px;height:24px;border-radius:99px;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);padding:0}
+.profileList{display:grid;gap:8px;margin:10px 0}
+.profileCard{border:1px solid var(--line);border-radius:11px;padding:11px 13px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--panel-alt)}
+.profileCard.active{border-color:var(--brand);background:var(--brand2)}
+.storageGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 12px}
+.storageItem{border:1px solid var(--line);border-radius:9px;padding:9px;background:var(--panel-alt)}
+.storageItem span{font-size:10.5px;color:var(--muted);display:block;font-weight:700}
+.storageItem strong{font-size:16px;font-weight:850}
+.importDrop{border:1.5px dashed var(--brand);border-radius:10px;padding:14px;text-align:center;background:var(--brand2);color:var(--brand);font-size:12.5px;font-weight:750;cursor:pointer;display:block;margin-top:9px}
+.importDrop:hover{opacity:.9}
+.dangerZone{border:1px solid rgba(211,77,87,.35);background:var(--red-bg);border-radius:11px;padding:13px;margin-top:12px}
+.dangerZone h4{margin:0 0 4px;color:var(--red);font-size:12.5px}
+.dangerZone p{margin:0 0 9px;font-size:11.5px}
+
+/* Responsive */
+@media(max-width:1024px){.settingsLayout{grid-template-columns:1fr}}
+@media(max-width:900px){
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .two{grid-template-columns:1fr}
+  .formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .clientlist{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .homeQuickActions{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:600px){
+  .app{padding:10px 10px 96px}
+  .topbar{top:0;border-radius:0 0 14px 14px;margin:-10px -10px 14px;padding:10px 12px}
+  .brand p,.hClock,.cmdKbd{display:none}
+  .grid{gap:8px}
+  .stat{padding:12px}
+  .stat .value{font-size:20px}
+  .formgrid{grid-template-columns:1fr 1fr}
+  .clientlist,.storageGrid{grid-template-columns:1fr 1fr}
+  .homeQuickActions{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .homeQuickActions .quickAction:last-child{grid-column:1/-1}
+  .tabs{bottom:0;width:100%;border-radius:16px 16px 0 0;border-bottom:0;padding:7px 4px calc(7px + env(safe-area-inset-bottom))}
+  .more-menu{bottom:78px}
+  .more-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- UNIFIED TOPBAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">F.</div>
+      <div>
+        <h1>FactoryOS <span class="ver">v4.2</span></h1>
+        <p id="headerSubtitle">Job-Work Bag Factory · Accounts · Analytics</p>
+      </div>
+    </div>
+    <div class="headerControls">
+      <div class="hGroup" title="Active factory profile">
+        <span style="padding-left:6px;font-size:13px">🏭</span>
+        <select id="factorySelect" class="hSelect" aria-label="Switch factory profile"></select>
+      </div>
+      <div class="hGroup" title="Dashboard reporting month">
+        <button class="hBtn" onclick="shiftDashboardMonth(-1)" aria-label="Previous month">‹</button>
+        <input class="hMonthInput" type="month" id="globalMonth" aria-label="Dashboard month" onchange="changeDashboardMonth(this.value)">
+        <button class="hBtn" onclick="shiftDashboardMonth(1)" aria-label="Next month">›</button>
+        <button class="hBtn" onclick="setDashboardMonthToday()">Today</button>
+      </div>
+      <div class="hClock" id="homeClockCard"><span id="homeClock">--:--:--</span></div>
+      <button class="cmdBtn" onclick="openCommandPalette()" aria-label="Open Command Palette">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <span>Search</span>
+        <span class="cmdKbd">⌘K</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- OVERVIEW DASHBOARD -->
+  <section class="page active" id="home">
+    <div class="heading">
+      <div><h2>Factory overview</h2><p id="homeSubtitle">Loading summary…</p></div>
+      <span class="pill" id="productionCount">0 records</span>
+    </div>
+    <div class="homeQuickActions">
+      <button class="quickAction primary" onclick="showTab('production')">
+        <span class="qaIco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg></span>
+        <strong>New production</strong>
+      </button>
+      <button class="quickAction" onclick="showTab('materials')">
+        <span class="qaIco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v18M5 8l7-5 7 5"/></svg></span>
+        <strong>Receive material</strong>
+      </button>
+      <button class="quickAction" onclick="showTab('delivery')">
+        <span class="qaIco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span>
+        <strong>Record delivery</strong>
+      </button>
+      <button class="quickAction" onclick="showTab('expenses')">
+        <span class="qaIco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+        <strong>Add expense</strong>
+      </button>
+      <button class="quickAction" onclick="openClientModal()">
+        <span class="qaIco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span>
+        <strong>Add client</strong>
+      </button>
+    </div>
+    <div class="grid" id="homeStats"></div>
+    <div class="grid cols-2" id="homeExtraStats"></div>
+    <div class="two">
+      <div class="panel"><div class="panelhead"><h3>Weekly production trend</h3><span class="mini">Interactive SVG</span></div><div id="homeWeeklyChart"></div></div>
+      <div class="panel"><div class="panelhead"><h3>Shift performance</h3><span class="mini">Day vs Night</span></div><div id="homeShiftMix"></div></div>
+    </div>
+    <div class="two">
+      <div class="panel"><div class="panelhead"><h3>Operational attention</h3><span class="mini">Alerts</span></div><div id="homeAlerts"></div></div>
+      <div class="panel"><div class="panelhead"><h3>Outstanding dues</h3><strong class="money" id="homeDue">৳0</strong></div><div id="homeDueList"></div></div>
+    </div>
+    <div class="two">
+      <div class="panel"><div class="panelhead"><h3>Production by client</h3><span class="mini">Selected month</span></div><div id="homeProduction"></div></div>
+      <div class="panel"><div class="panelhead"><h3>Today &amp; yesterday</h3><span class="mini">Live pulse</span></div><div id="homeDailyProduction"></div></div>
+    </div>
+    <div class="panel"><div class="panelhead"><h3>Recent activity</h3></div><div id="homeActivity"></div></div>
+  </section>
+
+  <!-- PRODUCTION ENTRY STUDIO + MONTHLY PRODUCTION LIST -->
+  <section class="page" id="production">
+    <div class="heading">
+      <div><h2>Daily Production Entry</h2><p>Record Day and Night shift output by client, and view the full monthly production list.</p></div>
+      <button class="btn secondary small" onclick="duplicateLastDayProduction()">⧉ Copy Last Day</button>
+    </div>
+    <div class="panel">
+      <div class="studioTopBar">
+        <div class="field" style="min-width:170px">
+          <label for="prodDate">Production date</label>
+          <input type="date" id="prodDate" required>
+        </div>
+        <div class="shiftSeg" role="tablist">
+          <button type="button" class="shiftSegBtn active" id="shiftBtnDay" onclick="selectBoardShift('Day')">☀ Day Shift (9 AM – 9 PM)</button>
+          <button type="button" class="shiftSegBtn" id="shiftBtnNight" onclick="selectBoardShift('Night')">☾ Night Shift (9 PM – 9 AM)</button>
+        </div>
+      </div>
+      <div class="chipBarLabel">Quick-Tap Active Clients</div>
+      <div class="clientChips" id="clientQuickChips"></div>
+      <div id="studioCardsGrid" class="studioCardsGrid"></div>
+      <div class="liveShiftBar">
+        <div class="liveShiftStats">
+          <div class="liveStat"><span>Day Shift</span><strong id="lsbDay">0</strong></div>
+          <div class="liveStat"><span>Night Shift</span><strong id="lsbNight">0</strong></div>
+          <div class="liveStat"><span>Active Shift Clients</span><strong id="lsbClients">0</strong></div>
+          <div class="liveStat"><span>Combined Total</span><strong class="accent" id="lsbTotal">0 bags</strong></div>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn ghost small" onclick="clearShiftStudio()">Clear Draft</button>
+          <button type="button" class="btn glow" onclick="saveShiftStudio()">Save Production</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panelhead">
+        <h3>Monthly Production List</h3>
+        <div class="actions">
+          <input type="month" id="prodMonth" class="monthpick" aria-label="Production month">
+          <button type="button" class="btn secondary small" id="prodEditToggleBtn" onclick="toggleProdEditMode()">Edit</button>
+        </div>
+      </div>
+      <div id="monthlyProductionList"></div>
+    </div>
+  </section>
+
+  <!-- SIMPLIFIED RAW MATERIALS (NO kg/bag, NO cost/kg) -->
+  <section class="page" id="materials">
+    <div class="heading"><div><h2>Raw materials</h2><p>Track incoming client-supplied raw material (kg) and bags produced.</p></div></div>
+    <div class="panel">
+      <div class="panelhead"><h3>Receive raw material</h3><span class="mini">Supplied directly by clients</span></div>
+      <form id="rawReceiveForm" class="formgrid">
+        <div class="field"><label>Date received</label><input type="date" id="rawDate" required></div>
+        <div class="field"><label>Client</label><select id="rawClient" required></select></div>
+        <div class="field"><label>Raw material received (kg)</label><input type="number" id="rawKg" min=".001" step=".001" placeholder="e.g. 5000" required></div>
+        <div class="field"><label>Note (optional)</label><input type="text" id="rawNote" placeholder="Lot, truck or yield-loss note…"></div>
+        <div class="actions" style="grid-column:1/-1"><button class="btn">＋ Add raw material</button></div>
+      </form>
+    </div>
+    <div class="panel"><div class="panelhead"><h3>Active client orders</h3><span class="pill" id="rawActiveCount">0 active</span></div><div id="rawClientSummary"></div></div>
+    <div class="panel"><div class="panelhead"><h3>Completed orders</h3></div><div id="rawHistory"></div></div>
+  </section>
+
+  <!-- DELIVERY -->
+  <section class="page" id="delivery">
+    <div class="heading"><div><h2>Bag stock &amp; delivery</h2><p>Monitor produced bags in stock and record client deliveries.</p></div></div>
+    <div class="panel">
+      <div class="panelhead"><h3>Record delivery</h3></div>
+      <form id="deliveryForm" class="formgrid">
+        <div class="field"><label>Delivery date</label><input type="date" id="deliveryDate" required></div>
+        <div class="field"><label>Client</label><select id="deliveryClient" required></select></div>
+        <div class="field"><label>Bags delivered</label><input type="number" id="deliveryBags" min="1" step="1" required></div>
+        <div class="actions" style="grid-column:1/-1"><button class="btn">Save delivery</button></div>
+      </form>
+    </div>
+    <div class="panel"><div class="panelhead"><h3>Available bag stock</h3></div><div id="deliveryStock"></div></div>
+    <div class="panel"><div class="panelhead"><h3>Delivery history</h3></div><div id="deliveryHistory"></div></div>
+  </section>
+
+  <!-- MONTHLY BILLS -->
+  <section class="page" id="orders">
+    <div class="heading">
+      <div><h2>Monthly bills</h2><p>Daily client bill register with inline rate overrides.</p></div>
+      <button class="btn small" onclick="printMonthly()">Print summary</button>
+    </div>
+    <div class="panel">
+      <div class="panelhead">
+        <input id="billSearch" class="monthpick" placeholder="Filter by client…" style="min-width:190px">
+        <input type="month" id="billMonth" class="monthpick">
+      </div>
+      <div id="monthlyTable"></div>
+    </div>
+  </section>
+
+  <!-- CLIENTS -->
+  <section class="page" id="clients">
+    <div class="heading">
+      <div><h2>Clients &amp; accounts</h2><p>Monthly bills, payments, full ledger and balance summary sharing.</p></div>
+      <button class="btn small" onclick="openClientModal()">＋ Add client</button>
+    </div>
+    <div class="grid" id="clientStats"></div>
+    <div class="panel">
+      <div class="panelhead"><h3>All clients</h3><input id="clientSearch" class="monthpick" placeholder="Search client…"></div>
+      <div class="clientlist" id="clientList"></div>
+    </div>
+    <div class="panel" id="clientDetail" style="display:none"></div>
+  </section>
+
+  <!-- EXPENSES -->
+  <section class="page" id="expenses">
+    <div class="heading"><div><h2>Expenses</h2><p>Track weekly and monthly operating expenses.</p></div></div>
+    <div class="panel">
+      <div class="panelhead"><h3>Add expense</h3></div>
+      <form id="expenseForm" class="formgrid">
+        <div class="field"><label>Expense type</label><select id="expType"><option value="weekly">Weekly expense</option><option value="monthly">Monthly expense</option></select></div>
+        <div class="field"><label>Date</label><input type="date" id="expDate" required></div>
+        <div class="field"><label>Amount</label><input type="number" id="expAmount" min=".01" step=".01" required></div>
+        <div class="field"><label>Details</label><input id="expNote" placeholder="Electricity, transport, repair…"></div>
+        <div class="field" id="expenseWeekFields"><label>Week start</label><input type="date" id="expWeekStart"></div>
+        <div class="field" id="expenseWeekEndField"><label>Week end</label><input type="date" id="expWeekEnd"></div>
+        <div class="field"><label>Count in month</label><input type="month" id="expAssignedMonth"></div>
+        <div class="actions" style="grid-column:1/-1"><button class="btn">Add expense</button></div>
+      </form>
+    </div>
+    <div class="grid" id="expenseStats"></div>
+    <div class="two">
+      <div class="panel"><div class="panelhead"><h3>Weekly expenses</h3><select id="expenseWeekSelect" class="monthpick"></select></div><div id="weeklyExpenses"></div></div>
+      <div class="panel"><div class="panelhead"><h3>Monthly expenses</h3><select id="expenseMonthSelect" class="monthpick"></select></div><div id="monthlyExpenses"></div></div>
+    </div>
+  </section>
+
+  <!-- STAFF & PAYROLL -->
+  <section class="page" id="staff">
+    <div class="heading">
+      <div><h2>Staff &amp; payroll</h2><p>Attendance grid (D, N, DN, DNN, 2D, 2N) and payroll calculator.</p></div>
+      <button class="btn small" onclick="openStaffModal()">＋ Add staff</button>
+    </div>
+    <div class="panel">
+      <div class="panelhead">
+        <div><h3>Monthly attendance</h3><div class="mini">Enter D, N, DN, DNN, 2D or 2N. Fridays count as overtime.</div></div>
+        <input type="month" id="attendanceMonth" class="monthpick">
+      </div>
+      <div id="attendanceSheet"></div>
+    </div>
+    <div class="panel">
+      <div class="panelhead"><h3>Payment calculation</h3><button class="btn" onclick="confirmWeeklyPayroll()">Save payment</button></div>
+      <div class="formgrid" style="margin-bottom:14px">
+        <div class="field"><label>Period start</label><input type="date" id="payPeriodStart"></div>
+        <div class="field"><label>Period end</label><input type="date" id="payPeriodEnd"></div>
+        <div class="field"><label>Count in month</label><input type="month" id="payAssignedMonth"></div>
+      </div>
+      <div id="weeklyPaySummary"></div>
+    </div>
+    <div class="panel"><div class="panelhead"><h3>Staff advance due</h3></div><div id="staffDueList"></div></div>
+    <div class="panel"><div class="panelhead"><h3>Staff list</h3></div><div class="clientlist" id="staffList"></div></div>
+    <div class="panel"><div class="panelhead"><h3>Past payment log</h3></div><div id="payrollHistory"></div></div>
+  </section>
+
+  <!-- JOB-WORK COSTING (NO RAW MATERIAL COST) -->
+  <section class="page" id="costing">
+    <div class="heading">
+      <div><h2>Production costing</h2><p>Job-work operating costs vs billing revenue (no raw material cost).</p></div>
+      <input type="month" id="costMonth" class="monthpick">
+    </div>
+    <div class="grid" id="costStats"></div>
+    <div class="grid cols-2" id="costUnitStats"></div>
+    <div class="two">
+      <div class="panel"><div class="panelhead"><h3>Cost breakdown</h3></div><div id="costBreakdown"></div></div>
+      <div class="panel"><div class="panelhead"><h3>Operating cost mix</h3><span class="mini">Pure SVG</span></div><div id="costMixChart"></div></div>
+    </div>
+    <div class="panel"><div class="panelhead"><h3>Client-wise costing</h3><span class="mini">Labour &amp; overhead allocated proportionally by bag volume</span></div><div id="costClientTable"></div></div>
+    <div class="panel"><div class="panelhead"><h3>Profit by client</h3><span class="mini">Interactive SVG</span></div><div id="costProfitChart"></div></div>
+  </section>
+
+  <!-- PRODUCTION INTELLIGENCE -->
+  <section class="page" id="intelligence">
+    <div class="heading">
+      <div><h2>Production intelligence</h2><p>Interactive SVG analytics for output, shifts and client mix.</p></div>
+      <input type="month" id="intelMonth" class="monthpick">
+    </div>
+    <div class="grid" id="intelStats"></div>
+    <div class="panel"><div class="panelhead"><h3>Daily production chart</h3></div><div id="intelDailyTrend"></div></div>
+    <div class="two">
+      <div class="panel"><div class="panelhead"><h3>Shift performance</h3></div><div id="intelShift"></div></div>
+      <div class="panel"><div class="panelhead"><h3>Week-by-week output</h3></div><div id="intelWeeks"></div></div>
+    </div>
+    <div class="panel"><div class="panelhead"><h3>Client production mix</h3></div><div id="intelClients"></div></div>
+    <div class="panel"><div class="panelhead"><h3>Daily details</h3></div><div id="intelDailyTable"></div></div>
+  </section>
+
+  <!-- REPORTS -->
+  <section class="page" id="reports">
+    <div class="heading">
+      <div><h2>Reports</h2><p>Quick executive summary.</p></div>
+      <input type="month" id="reportMonth" class="monthpick">
+    </div>
+    <div class="grid" id="reportStats"></div>
+    <div class="two">
+      <div class="panel"><div class="panelhead"><h3>Client production</h3></div><div id="reportClients"></div></div>
+      <div class="panel"><div class="panelhead"><h3>Delivery stock</h3></div><div id="reportStock"></div></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS (EXCEL .XLSX BACKUP & RESTORE) -->
+  <section class="page" id="settings">
+    <div class="heading">
+      <div><h2>Settings &amp; personalisation</h2><p>Themes, factory profiles, and organized Excel (.xlsx) backup &amp; restore.</p></div>
+      <span class="pill" id="settingsActiveFactory">Factory 1</span>
+    </div>
+    <div class="settingsLayout">
+      <div>
+        <div class="panel">
+          <div class="panelhead"><h3>Appearance</h3></div>
+          <input type="hidden" id="settingTheme" value="light">
+          <div class="themeGrid" id="themePresetGrid"></div>
+          <div class="two">
+            <div class="field">
+              <label>Accent colour</label>
+              <div style="display:flex;gap:8px;align-items:center">
+                <input id="settingBrandColor" type="color" value="#315efb" style="width:48px" oninput="previewAppSettings()">
+                <div class="accentDots">
+                  <button type="button" class="accentDot" style="background:#315efb" onclick="setAccentColor('#315efb')"></button>
+                  <button type="button" class="accentDot" style="background:#0284c7" onclick="setAccentColor('#0284c7')"></button>
+                  <button type="button" class="accentDot" style="background:#16845b" onclick="setAccentColor('#16845b')"></button>
+                  <button type="button" class="accentDot" style="background:#be185d" onclick="setAccentColor('#be185d')"></button>
+                  <button type="button" class="accentDot" style="background:#b7791f" onclick="setAccentColor('#b7791f')"></button>
+                </div>
+              </div>
+            </div>
+            <div class="field">
+              <label>Font family</label>
+              <select id="settingFont" onchange="previewAppSettings()">
+                <option value="Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif">System / Inter</option>
+                <option value="Arial,sans-serif">Arial</option>
+                <option value="Georgia,serif">Georgia</option>
+                <option value="Tahoma,sans-serif">Tahoma</option>
+                <option value="'Courier New',monospace">Courier New</option>
+              </select>
+            </div>
+          </div>
+          <div class="formgrid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px">
+            <div class="field"><label>Text colour</label><input id="settingTextColor" type="color" value="#172033" oninput="previewAppSettings()"></div>
+            <div class="field"><label>Background</label><input id="settingBackgroundColor" type="color" value="#f4f6fa" oninput="previewAppSettings()"></div>
+            <div class="field"><label>Currency symbol</label><input id="settingCurrency" type="text" maxlength="4" value="৳" oninput="previewAppSettings()"></div>
+          </div>
+          <div class="actions" style="margin-top:14px">
+            <button class="btn" onclick="saveAppSettings()">Save appearance</button>
+            <button class="btn secondary" onclick="resetAppSettings()">Reset defaults</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <div class="panelhead"><h3>Factory profiles</h3></div>
+          <div class="profileList" id="settingsProfileList"></div>
+          <div class="actions" style="margin-top:10px">
+            <button class="btn small" onclick="addFactoryProfile()">＋ Add factory</button>
+            <button class="btn ghost small" onclick="renameFactoryProfile()">Rename</button>
+            <button class="btn danger small" onclick="deleteFactoryProfile()">Delete</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panelhead"><h3>Excel Backup &amp; Restore</h3><span class="pill green" id="settingsStorageSize">0 KB</span></div>
+          <div class="bar" style="margin-bottom:8px"><span id="storageBarFill" style="width:2%"></span></div>
+          <div class="storageGrid" id="settingsDataSummary"></div>
+          <div class="mini" style="margin-bottom:10px">Downloads an organized multi-sheet <strong>.xlsx</strong> workbook containing Meta, Clients, Production, RawOrders, RawReceipts, Deliveries, Expenses, Staff, Attendance, WeekAdjustments, Payroll, Payments &amp; BillRateOverrides.</div>
+          <div class="actions" style="margin-bottom:8px">
+            <button class="btn" onclick="exportExcelBackup()">⇩ Download Excel Backup (.xlsx)</button>
+          </div>
+          <label class="importDrop" for="excelRestoreFile">
+            ⇧ Click to restore from an Excel Backup (.xlsx)
+            <input id="excelRestoreFile" type="file" accept=".xlsx,.xls" style="display:none" onchange="importExcelBackup(event)">
+          </label>
+          <div class="dangerZone">
+            <h4>Demo data &amp; reset</h4>
+            <p>Load sample data to explore charts and costing, or clear the active factory profile.</p>
+            <div class="actions">
+              <button class="btn secondary small" onclick="loadDemoData()">Load Sample Demo Data</button>
+              <button class="btn danger small" onclick="clearActiveFactoryData()">Reset current factory</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer">FactoryOS v4.2 · Job-Work Bag Factory Manager · Local-first storage · Press <strong>Ctrl/Cmd + K</strong></div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="tabs" id="tabs" aria-label="Primary navigation">
+  <button class="tab active" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Overview</span></button>
+  <button class="tab" data-tab="production"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><span>Production</span></button>
+  <button class="tab" data-tab="materials"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M5 8l7-5 7 5"/></svg><span>Raw materials</span></button>
+  <button class="tab" data-tab="delivery"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13" rx="1"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg><span>Delivery</span></button>
+  <button class="tab" data-tab="more" id="moreTab" onclick="toggleMoreMenu(event)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg><span>More</span></button>
+</nav>
+
+<div class="more-menu" id="moreMenu">
+  <div class="more-menu-title">Factory modules</div>
+  <div class="more-grid">
+    <button onclick="openMorePage('orders')"><span class="mIco">▤</span><span><strong>Monthly bills</strong><small>Invoices &amp; rates</small></span></button>
+    <button onclick="openMorePage('clients')"><span class="mIco">♙</span><span><strong>Clients</strong><small>Ledgers &amp; dues</small></span></button>
+    <button onclick="openMorePage('expenses')"><span class="mIco">৳</span><span><strong>Expenses</strong><small>Weekly &amp; monthly</small></span></button>
+    <button onclick="openMorePage('staff')"><span class="mIco">♧</span><span><strong>Staff &amp; payroll</strong><small>Attendance grid</small></span></button>
+    <button onclick="openMorePage('costing')"><span class="mIco">◈</span><span><strong>Costing</strong><small>Profit &amp; margin</small></span></button>
+    <button onclick="openMorePage('intelligence')"><span class="mIco">▲</span><span><strong>Intelligence</strong><small>SVG analytics</small></span></button>
+    <button onclick="openMorePage('reports')"><span class="mIco">▥</span><span><strong>Reports</strong><small>Quick summary</small></span></button>
+    <button onclick="openMorePage('settings')"><span class="mIco">⚙</span><span><strong>Settings</strong><small>Excel backup</small></span></button>
+  </div>
+</div>
+
+<div class="cmdBack" id="cmdBack" onclick="if(event.target===this)closeCommandPalette()">
+  <div class="cmdBox">
+    <div class="cmdInputWrap">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input class="cmdInput" id="cmdInput" placeholder="Jump to tab, create record, switch factory or theme…" oninput="renderCommandList()">
+      <button class="close" onclick="closeCommandPalette()">Esc</button>
+    </div>
+    <div class="cmdList" id="cmdList"></div>
+  </div>
+</div>
+
+<div class="modalback" id="modalBack"><div class="modal"><div class="modalhead"><h3 id="modalTitle">Add</h3><button class="close" onclick="closeModal()">✕</button></div><div id="modalBody"></div></div></div>
+<div class="chartTooltip" id="chartTooltip"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id),
+  num=n=>Number(n||0),
+  uid=()=>(crypto&&crypto.randomUUID)?crypto.randomUUID():'id_'+Date.now()+'_'+Math.random().toString(36).slice(2,9),
+  today=()=>{let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`},
+  monthNow=()=>today().slice(0,7);
+
+let selectedClient=null,boardShift='Day',studioDraft={Day:{},Night:{}},prodEditMode=false;
+const safeParse=(k,fb)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v===null?fb:v}catch(e){return fb}};
+const isNative=()=>!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+/* Save + share a file: native app uses Filesystem+Share, browser uses normal download */
+async function saveAndShareFile(filename,data,mime,isBase64){
+  if(isNative()&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Filesystem){
+    const {Filesystem,Share}=window.Capacitor.Plugins;
+    const r=await Filesystem.writeFile(isBase64?{path:filename,data:data,directory:'CACHE'}:{path:filename,data:data,directory:'CACHE',encoding:'utf8'});
+    await Share.share({title:filename,url:r.uri,dialogTitle:'Save or share '+filename});
+    return;
+  }
+  const blob=isBase64?new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],{type:mime}):new Blob([data],{type:mime});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+}
+let appSettings=safeParse('factoryos_settings',{});
+const money=n=>(appSettings.currencySymbol||'৳')+Number(n||0).toLocaleString('en-BD',{maximumFractionDigits:2});
+
+const THEME_PRESETS=[
+  {id:'light',name:'Light',bg:'#f4f6fa',panel:'#ffffff',brand:'#315efb',ink:'#172033'},
+  {id:'dark',name:'Dark',bg:'#0f172a',panel:'#1e293b',brand:'#3b82f6',ink:'#f1f5f9'},
+  {id:'midnight',name:'Midnight',bg:'#090d16',panel:'#121927',brand:'#6366f1',ink:'#edf3ff'},
+  {id:'blue',name:'Ocean',bg:'#eef5fc',panel:'#ffffff',brand:'#0284c7',ink:'#0c2340'},
+  {id:'forest',name:'Forest',bg:'#f0f6f2',panel:'#ffffff',brand:'#16845b',ink:'#132a1e'},
+  {id:'rose',name:'Rose',bg:'#fcf2f5',panel:'#ffffff',brand:'#be185d',ink:'#3b1d28'},
+  {id:'sand',name:'Sand',bg:'#f7f3eb',panel:'#fffdf9',brand:'#b7791f',ink:'#352c1e'}
+];
+
+const emptyDb=()=>({clients:[],production:[],expenses:[],staff:[],attendance:[],advances:[],deductions:[],payroll:[],payments:[],weekAdjustments:[],rawReceipts:[],rawProcesses:[],rawOrders:[],deliveries:[],billRateOverrides:{},dailySimpleProduction:{}});
+let legacyDb=safeParse('factoryos_data_v1',null)||emptyDb();
+let factoryProfiles=safeParse('factoryos_profiles_v1',null);
+if(!factoryProfiles||!factoryProfiles.length){factoryProfiles=[{id:'factory_'+Date.now(),name:'Factory 1',db:legacyDb}];localStorage.setItem('factoryos_profiles_v1',JSON.stringify(factoryProfiles));}
+let activeFactoryId=localStorage.getItem('factoryos_active_factory')||factoryProfiles[0].id;
+let activeProfile=factoryProfiles.find(x=>x.id===activeFactoryId)||factoryProfiles[0];activeFactoryId=activeProfile.id;
+let db=activeProfile.db||legacyDb;
+
+function normalizeDb(x){let d=x||emptyDb();Object.keys(emptyDb()).forEach(k=>{if(d[k]===undefined)d[k]=emptyDb()[k]});return d}
+db=normalizeDb(db);
+['clients','production','expenses','staff','attendance','advances','deductions','payroll','payments','rawReceipts','rawProcesses','rawOrders','deliveries','weekAdjustments'].forEach(k=>db[k]=db[k]||[]);
+db.billRateOverrides=db.billRateOverrides||{};
+db.dailySimpleProduction=db.dailySimpleProduction||{};
+
+function persistCurrentDb(){
+  let p=factoryProfiles.find(x=>x.id===activeFactoryId);if(p)p.db=db;
+  try{
+    localStorage.setItem('factoryos_profiles_v1',JSON.stringify(factoryProfiles));
+    localStorage.setItem('factoryos_active_factory',activeFactoryId);
+  }catch(e){alert('Storage is full - data was NOT saved. Export an Excel backup now and clear old records.')}
+}
+function save(){persistCurrentDb();renderAll()}
+
+function total(a,fn=x=>x){return a.reduce((s,x)=>s+num(fn(x)),0)}
+function monthFilter(date,m){return String(date||'').startsWith(m)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmtDate(d){return d?new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):'—'}
+function fmtDayMonth(d){return d?new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short'}):'—'}
+function dateKey(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function addDays(d,n){let x=new Date(d+'T00:00:00');x.setDate(x.getDate()+n);return dateKey(x)}
+function toast(s){let t=$('toast');t.textContent=s;t.classList.add('show');clearTimeout(window.__toastT);window.__toastT=setTimeout(()=>t.classList.remove('show'),2600)}
+
+function showTip(e,html){let tip=$('chartTooltip');tip.innerHTML=html;tip.classList.add('show');tip.style.left=Math.min(window.innerWidth-190,e.clientX+12)+'px';tip.style.top=(e.clientY-14)+'px'}
+function hideTip(){$('chartTooltip').classList.remove('show')}
+
+/* Command Palette */
+function commandItems(){
+  return [
+    {group:'Navigate',label:'Overview Dashboard',action:()=>showTab('home')},
+    {group:'Navigate',label:'Production Entry Studio',action:()=>showTab('production')},
+    {group:'Navigate',label:'Raw Materials',action:()=>showTab('materials')},
+    {group:'Navigate',label:'Delivery & Stock',action:()=>showTab('delivery')},
+    {group:'Navigate',label:'Monthly Bills',action:()=>showTab('orders')},
+    {group:'Navigate',label:'Clients & Accounts',action:()=>showTab('clients')},
+    {group:'Navigate',label:'Expenses',action:()=>showTab('expenses')},
+    {group:'Navigate',label:'Staff & Payroll',action:()=>showTab('staff')},
+    {group:'Navigate',label:'Production Costing',action:()=>showTab('costing')},
+    {group:'Navigate',label:'Production Intelligence',action:()=>showTab('intelligence')},
+    {group:'Navigate',label:'Reports',action:()=>showTab('reports')},
+    {group:'Navigate',label:'Settings & Excel Backup',action:()=>showTab('settings')},
+    {group:'Actions',label:'Download Excel Backup (.xlsx)',action:()=>exportExcelBackup()},
+    {group:'Actions',label:'Add New Client',action:()=>openClientModal()},
+    {group:'Actions',label:'Add New Staff',action:()=>openStaffModal()},
+    {group:'Actions',label:'Copy Last Day Production',action:()=>{showTab('production');duplicateLastDayProduction()}},
+    {group:'Actions',label:'Load Sample Demo Data',action:()=>loadDemoData()},
+    ...factoryProfiles.map(p=>({group:'Factories',label:'Switch to '+p.name,action:()=>switchFactoryProfile(p.id)})),
+    ...THEME_PRESETS.map(t=>({group:'Themes',label:'Theme: '+t.name,action:()=>{appSettings.theme=t.id;appSettings.brandColor=t.brand;appSettings.textColor=t.ink;appSettings.backgroundColor=t.bg;localStorage.setItem('factoryos_settings',JSON.stringify(appSettings));applyAppSettings();fillSettingsPage();toast('Theme set to '+t.name)}}))
+  ];
+}
+function openCommandPalette(){$('cmdBack').classList.add('show');$('cmdInput').value='';renderCommandList();setTimeout(()=>$('cmdInput').focus(),40)}
+function closeCommandPalette(){$('cmdBack').classList.remove('show')}
+function renderCommandList(){
+  let q=($('cmdInput').value||'').toLowerCase().trim(),items=commandItems().filter(x=>!q||x.label.toLowerCase().includes(q)||x.group.toLowerCase().includes(q));
+  let grouped={},html='';items.forEach(x=>{(grouped[x.group]=grouped[x.group]||[]).push(x)});
+  Object.entries(grouped).forEach(([g,arr])=>{
+    html+=`<div class="cmdGroup">${g}</div>`;
+    arr.forEach(x=>{html+=`<button class="cmdItem" data-idx="${items.indexOf(x)}"><strong>${esc(x.label)}</strong><span class="mini">↵</span></button>`});
+  });
+  $('cmdList').innerHTML=html||'<div class="empty">No matching commands.</div>';
+  $('cmdList').querySelectorAll('.cmdItem').forEach(btn=>{btn.onclick=()=>{let item=items[Number(btn.dataset.idx)];closeCommandPalette();item?.action()}});
+}
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openCommandPalette()}
+  if(e.key==='Escape'){closeCommandPalette();closeModal();$('moreMenu')?.classList.remove('show')}
+});
+
+/* Factory Profiles */
+function renderFactorySelect(){let el=$('factorySelect');if(!el)return;el.innerHTML=factoryProfiles.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');el.value=activeFactoryId}
+function switchFactoryProfile(id){
+  let cur=factoryProfiles.find(p=>p.id===activeFactoryId);if(cur)cur.db=db;
+  let next=factoryProfiles.find(p=>p.id===id);if(!next)return;
+  activeFactoryId=id;db=normalizeDb(next.db);studioDraft={Day:{},Night:{}};
+  persistCurrentDb();selectedClient=null;renderAll();fillSettingsPage();toast('Switched to '+next.name);
+}
+function addFactoryProfile(){
+  let name=prompt('Factory profile name:','Factory '+(factoryProfiles.length+1));if(!name||!name.trim())return;
+  let p={id:'factory_'+uid(),name:name.trim(),db:emptyDb()};
+  let cur=factoryProfiles.find(x=>x.id===activeFactoryId);if(cur)cur.db=db;
+  factoryProfiles.push(p);activeFactoryId=p.id;db=normalizeDb(p.db);studioDraft={Day:{},Night:{}};
+  persistCurrentDb();renderAll();fillSettingsPage();toast('Created '+p.name);
+}
+function renameFactoryProfile(){
+  let p=factoryProfiles.find(x=>x.id===activeFactoryId);if(!p)return;
+  let name=prompt('New factory name:',p.name);if(!name||!name.trim())return;
+  p.name=name.trim();save();fillSettingsPage();
+}
+function deleteFactoryProfile(){
+  if(factoryProfiles.length<2)return toast('Keep at least one factory profile.');
+  let p=factoryProfiles.find(x=>x.id===activeFactoryId);if(!confirm('Delete '+p.name+'?'))return;
+  factoryProfiles=factoryProfiles.filter(x=>x.id!==activeFactoryId);activeFactoryId=factoryProfiles[0].id;db=normalizeDb(factoryProfiles[0].db);studioDraft={Day:{},Night:{}};
+  persistCurrentDb();renderAll();fillSettingsPage();
+}
+function clearActiveFactoryData(){
+  let p=factoryProfiles.find(x=>x.id===activeFactoryId);if(!p||!confirm('Clear ALL records in "'+p.name+'"?'))return;
+  db=emptyDb();p.db=db;studioDraft={Day:{},Night:{}};selectedClient=null;save();fillSettingsPage();toast('Factory reset.');
+}
+
+/* Sample Demo Data */
+function loadDemoData(){
+  if(db.clients.length&&!confirm('Add sample demo data to the current factory?'))return;
+  let m=monthNow(),c1={id:uid(),name:'Padma Agro Mills',phone:'01711-000111',rate:28,note:'25kg PP bags',openingDue:12000,openingDueDate:m+'-01'},
+      c2={id:uid(),name:'Meghna Feed Co.',phone:'01811-222333',rate:30,note:'Priority night shift',openingDue:0,openingDueDate:m+'-01'},
+      c3={id:uid(),name:'Jamuna Rice Traders',phone:'01911-444555',rate:26,note:'Standard weave',openingDue:5500,openingDueDate:m+'-01'};
+  db.clients.push(c1,c2,c3);
+  let days=Math.min(18,Number(today().slice(-2))||12);
+  for(let i=1;i<=days;i++){
+    let d=`${m}-${String(i).padStart(2,'0')}`;
+    db.production.push({id:uid(),serialId:'daily_'+d+'_'+c1.id,date:d,shift:'Day',clientId:c1.id,qty:120+((i*17)%45),rateSnapshot:c1.rate,order:Date.now()+i});
+    db.production.push({id:uid(),serialId:'daily_'+d+'_'+c2.id,date:d,shift:'Night',clientId:c2.id,qty:95+((i*23)%50),rateSnapshot:c2.rate,order:Date.now()+i+100});
+    if(i%2===0)db.production.push({id:uid(),serialId:'daily_'+d+'_'+c3.id,date:d,shift:'Day',clientId:c3.id,qty:65+((i*11)%30),rateSnapshot:c3.rate,order:Date.now()+i+200});
+  }
+  db.rawOrders.push(
+    {id:uid(),clientId:c1.id,receivedKg:60000,baselineProductionOrder:0,createdAt:m+'-01',receipts:[{id:uid(),date:m+'-01',kg:60000,note:'Truck #12 — PP Dana'}],closed:false},
+    {id:uid(),clientId:c2.id,receivedKg:45000,baselineProductionOrder:0,createdAt:m+'-01',receipts:[{id:uid(),date:m+'-01',kg:45000,note:'Lot B — Recycled'}],closed:false}
+  );
+  db.deliveries.push({id:uid(),date:m+'-05',clientId:c1.id,qty:800},{id:uid(),date:m+'-06',clientId:c2.id,qty:650});
+  db.payments.push({id:uid(),clientId:c1.id,date:m+'-06',month:m,amount:35000,note:'Bank transfer'},{id:uid(),clientId:c2.id,date:m+'-08',month:m,amount:28000,note:'Cash'});
+  db.expenses.push(
+    {id:uid(),date:m+'-04',month:m,expenseType:'weekly',weekStart:payrollWeekStart(m+'-04'),weekEnd:payrollWeekEnd(payrollWeekStart(m+'-04')),amount:8500,note:'Diesel & maintenance',source:'manual'},
+    {id:uid(),date:m+'-02',month:m,expenseType:'monthly',amount:22000,note:'Rent & electricity',source:'manual'}
+  );
+  if(!db.staff.length){
+    let s1={id:uid(),name:'Rahim Uddin',phone:'01722-334455',rate:4200},s2={id:uid(),name:'Karim Mia',phone:'01733-556677',rate:3900};
+    db.staff.push(s1,s2);
+    let st=payrollWeekStart(m+'-01'),en=payrollWeekEnd(st);
+    db.payroll.push({id:uid(),staffId:s1.id,weekStart:st,weekEnd:en,gross:4900,extraPaid:0,returned:0,net:4900,month:m,date:en},{id:uid(),staffId:s2.id,weekStart:st,weekEnd:en,gross:3900,extraPaid:0,returned:0,net:3900,month:m,date:en});
+  }
+  save();fillSettingsPage();toast('Sample demo data loaded!');
+}
+
+/* Settings */
+function applyAppSettings(){
+  document.body.dataset.theme=appSettings.theme||'light';
+  document.body.style.fontFamily=appSettings.font||'Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif';
+  if(appSettings.brandColor)document.body.style.setProperty('--brand',appSettings.brandColor);else document.body.style.removeProperty('--brand');
+  if(appSettings.textColor)document.body.style.setProperty('--ink',appSettings.textColor);else document.body.style.removeProperty('--ink');
+  if(appSettings.backgroundColor)document.body.style.setProperty('--bg',appSettings.backgroundColor);else document.body.style.removeProperty('--bg');
+}
+function renderThemePresetGrid(){
+  let grid=$('themePresetGrid');if(!grid)return;
+  let cur=appSettings.theme||'light';
+  grid.innerHTML=THEME_PRESETS.map(t=>`<button type="button" class="themeCard ${cur===t.id?'selected':''}" onclick="selectThemePreset('${t.id}')"><div class="themeSwatch" style="background:${t.bg}"><div class="themeSwatchBar" style="background:${t.brand}"></div></div><strong>${t.name}</strong></button>`).join('');
+}
+function selectThemePreset(id){let t=THEME_PRESETS.find(x=>x.id===id);if(!t)return;$('settingTheme').value=t.id;$('settingBrandColor').value=t.brand;$('settingTextColor').value=t.ink;$('settingBackgroundColor').value=t.bg;previewAppSettings();renderThemePresetGrid()}
+function setAccentColor(hex){$('settingBrandColor').value=hex;previewAppSettings()}
+function readSettingsForm(){return {theme:$('settingTheme').value,font:$('settingFont').value,brandColor:$('settingBrandColor').value,textColor:$('settingTextColor').value,backgroundColor:$('settingBackgroundColor').value,currencySymbol:($('settingCurrency')?.value||'৳').trim()||'৳'}}
+function previewAppSettings(){appSettings={...appSettings,...readSettingsForm()};applyAppSettings()}
+function saveAppSettings(){appSettings={...appSettings,...readSettingsForm()};localStorage.setItem('factoryos_settings',JSON.stringify(appSettings));applyAppSettings();renderAll();fillSettingsPage();toast('Settings saved.')}
+function resetAppSettings(){appSettings={};localStorage.removeItem('factoryos_settings');applyAppSettings();renderAll();fillSettingsPage();toast('Defaults restored.')}
+function fillSettingsPage(){
+  if(!$('settingTheme'))return;
+  $('settingTheme').value=appSettings.theme||'light';
+  $('settingFont').value=appSettings.font||'Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif';
+  $('settingBrandColor').value=appSettings.brandColor||'#315efb';
+  $('settingTextColor').value=appSettings.textColor||'#172033';
+  $('settingBackgroundColor').value=appSettings.backgroundColor||'#f4f6fa';
+  if($('settingCurrency'))$('settingCurrency').value=appSettings.currencySymbol||'৳';
+  renderThemePresetGrid();
+  $('settingsActiveFactory').textContent='Active: '+(factoryProfiles.find(p=>p.id===activeFactoryId)?.name||'Factory');
+  $('settingsProfileList').innerHTML=factoryProfiles.map(p=>{
+    let pd=normalizeDb(p.db),act=p.id===activeFactoryId;
+    return `<div class="profileCard ${act?'active':''}"><div><strong>${esc(p.name)} ${act?'<span class="pill green">Active</span>':''}</strong><div class="mini">${pd.clients.length} clients · ${pd.production.length} prod rows</div></div>${act?'':`<button class="btn secondary small" onclick="switchFactoryProfile('${p.id}')">Switch</button>`}</div>`;
+  }).join('');
+  let bytes=0;['factoryos_profiles_v1','factoryos_active_factory','factoryos_data_v1','factoryos_settings'].forEach(k=>{bytes+=(localStorage.getItem(k)||'').length});
+  $('settingsStorageSize').textContent=(bytes/1024).toFixed(1)+' KB';
+  $('storageBarFill').style.width=Math.max(2,Math.min(100,bytes/(5*1024*1024)*100))+'%';
+  $('settingsDataSummary').innerHTML=`
+    <div class="storageItem"><span>Clients</span><strong>${db.clients.length}</strong></div>
+    <div class="storageItem"><span>Production</span><strong>${db.production.length}</strong></div>
+    <div class="storageItem"><span>Raw orders</span><strong>${db.rawOrders.length}</strong></div>
+    <div class="storageItem"><span>Deliveries</span><strong>${db.deliveries.length}</strong></div>
+    <div class="storageItem"><span>Expenses</span><strong>${db.expenses.length}</strong></div>
+    <div class="storageItem"><span>Staff</span><strong>${db.staff.length}</strong></div>`;
+}
+
+/* Excel (.xlsx) Backup & Restore System */
+function staffName(id){return db.staff.find(s=>s.id===id)?.name||'Deleted staff'}
+
+function makeSheet(rows, cols){
+  const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{}]);
+  if(Array.isArray(cols)) ws['!cols'] = cols.map(w => ({wch: w}));
+  return ws;
+}
+
+function exportExcelBackup(){
+  if(typeof XLSX === 'undefined'){
+    return toast('Excel library failed to load. Check your internet connection.');
+  }
+  const activeName = factoryProfiles.find(p=>p.id===activeFactoryId)?.name || 'Factory 1';
+  const wb = XLSX.utils.book_new();
+
+  // 1. Meta
+  const metaRows = [
+    {Field: 'App', Value: 'FactoryOS v4.2'},
+    {Field: 'Factory Name', Value: activeName},
+    {Field: 'Active Factory ID', Value: activeFactoryId},
+    {Field: 'Export Date', Value: today()},
+    {Field: 'Total Clients', Value: db.clients.length},
+    {Field: 'Total Production Rows', Value: db.production.length},
+    {Field: 'Total Deliveries', Value: db.deliveries.length},
+    {Field: 'Total Expenses', Value: db.expenses.length},
+    {Field: 'Total Staff', Value: db.staff.length},
+    {Field: 'Total Raw Orders', Value: db.rawOrders.length}
+  ];
+  XLSX.utils.book_append_sheet(wb, makeSheet(metaRows, [24, 34]), 'Meta');
+
+  // 2. Clients
+  const clientsRows = db.clients.map(c => ({
+    id: c.id || '',
+    name: c.name || '',
+    phone: c.phone || '',
+    rate: num(c.rate),
+    note: c.note || '',
+    openingDue: num(c.openingDue),
+    openingDueDate: c.openingDueDate || ''
+  }));
+  XLSX.utils.book_append_sheet(wb, makeSheet(clientsRows, [22, 26, 16, 10, 26, 14, 15]), 'Clients');
+
+  // 3. Production
+  const prodRows = db.production.map(p => ({
+    id: p.id || '',
+    date: p.date || '',
+    shift: p.shift || 'Day',
+    clientId: p.clientId || '',
+    clientName: clientName(p.clientId),
+    qty: num(p.qty),
+    rateSnapshot: num(p.rateSnapshot),
+    serialId: p.serialId || '',
+    batchId: p.batchId || '',
+    order: num(p.order)
+  }));
+  XLSX.utils.book_append_sheet(wb, makeSheet(prodRows, [22, 13, 10, 22, 24, 10, 14, 24, 22, 16]), 'Production');
+
+  // 4. RawOrders
+  const rawRows = db.rawOrders.map(o => ({
+    id: o.id || '',
+    clientId: o.clientId || '',
+    clientName: clientName(o.clientId),
+    receivedKg: num(o.receivedKg),
+    baselineProductionOrder: num(o.baselineProductionOrder),
+    createdAt: o.createdAt || '',
+    closed: Boolean(o.closed),
+    closedAt: o.closedAt || ''
+  }));
+  XLSX.utils.book_append_sheet(wb, makeSheet(rawRows, [22, 22, 24, 14, 18, 13, 10, 13]), 'RawOrders');
+
+  // 5. RawReceipts
+  const rawReceiptRows = [];
+  db.rawOrders.forEach(o => {
+    (o.receipts || []).forEach(r => {
+      rawReceiptRows.push({
+        orderId: o.id || '',
+        receiptId: r.id || '',
+        clientId: o.clientId || '',
+        clientName: clientName(o.clientId),
+        date: r.date || '',
+        kg: num(r.kg),
+        note: r.note || ''
+      });
+    });
+  });
+  XLSX.utils.book_append_sheet(wb, makeSheet(rawReceiptRows, [22, 22, 22, 24, 13, 12, 28]), 'RawReceipts');
+
+  // 6. Deliveries
+  const delivRows = db.deliveries.map(d => ({
+    id: d.id || '',
+    date: d.date || '',
+    clientId: d.clientId || '',
+    clientName: clientName(d.clientId),
+    qty: num(d.qty)
+  }));
+  XLSX.utils.book_append_sheet(wb, makeSheet(delivRows, [22, 13, 22, 24, 10]), 'Deliveries');
+
+  // 7. Expenses
+  const expRows = db.expenses.map(e => ({
+    id: e.id || '',
+    date: e.date || '',
+    month: e.month || '',
+    expenseType: e.expenseType || 'weekly',
+    weekStart: e.weekStart || '',
+    weekEnd: e.weekEnd || '',
+    amount: num(e.amount),
+    note: e.note || '',
+    source: e.source || 'manual'
+  }));
+  XLSX.utils.book_append_sheet(wb, makeSheet(expRows, [22, 13, 10, 14, 13, 13, 12, 28, 12]), 'Expenses');
+
+  // 8. Staff
+  const staffRows = db.staff.map(s => ({
+    id: s.id || '',
+    name: s.name || '',
+    phone: s.phone || '',
+    rate: num(s.rate)
+  }));
+  XLSX.utils.book_append_sheet(wb, makeSheet(staffRows, [22, 24, 16, 12]), 'Staff');
+
+  // 9. Attendance
+  const attRows = db.attendance.map(a => ({
+    id: a.id || '',
+    staffId: a.staffId || '',
+    staffName: staffName(a.staffId),
+    date: a.date || '',
+    type: a.type || 'code',
+    code: a.code || ''
+  }));
+  XLSX.utils.book_append_sheet(wb, makeSheet(attRows, [22, 22, 22, 13, 10, 10]), 'Attendance');
+
+  // 10. WeekAdjustments
+  const adjRows = db.weekAdjustments.map(a => ({
+    id: a.id || '',
+    staffId: a.staffId || '',
+    start: a.start || '',
+    end: a.end || '',
+    advance: num(a.advance),
+    returned: num(a.returned)
+  }));
+  XLSX.utils.book_append_sheet(wb, makeSheet(adjRows, [22, 22, 13, 13, 12, 12]), 'WeekAdjustments');
+
+  // 11. Payroll
+  const payrollRows = db.payroll.map(p => ({
+    id: p.id || '',
+    staffId: p.staffId || '',
+    staffName: staffName(p.staffId),
+    weekStart: p.weekStart || '',
+    weekEnd: p.weekEnd || '',
+    gross: num(p.gross),
+    extraPaid: num(p.extraPaid),
+    returned: num(p.returned),
+    net: num(p.net),
+    month: p.month || '',
+    date: p.date || ''
+  }));
+  XLSX.utils.book_append_sheet(wb, makeSheet(payrollRows, [22, 22, 22, 13, 13, 12, 12, 12, 12, 10, 13]), 'Payroll');
+
+  // 12. Payments
+  const payRows = db.payments.map(p => ({
+    id: p.id || '',
+    clientId: p.clientId || '',
+    clientName: clientName(p.clientId),
+    date: p.date || '',
+    month: p.month || '',
+    amount: num(p.amount),
+    note: p.note || ''
+  }));
+  XLSX.utils.book_append_sheet(wb, makeSheet(payRows, [22, 22, 24, 13, 10, 12, 26]), 'Payments');
+
+  // 13. BillRateOverrides
+  const overrideRows = Object.entries(db.billRateOverrides || {}).map(([key, rate]) => ({
+    key,
+    rate: num(rate)
+  }));
+  XLSX.utils.book_append_sheet(wb, makeSheet(overrideRows, [36, 12]), 'BillRateOverrides');
+
+  const filename = `FactoryOS-Backup-${today()}.xlsx`;
+  const b64 = XLSX.write(wb, {bookType:'xlsx', type:'base64'});
+  saveAndShareFile(filename, b64, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', true)
+    .then(()=>toast(isNative() ? 'Backup ready - choose where to save it.' : 'Downloaded ' + filename))
+    .catch(err=>{ if(!/cancel/i.test(String(err&&err.message||err))) toast('Backup failed: '+(err&&err.message||err)); });
+}
+
+function sheetToArray(wb, name){
+  const ws = wb.Sheets[name];
+  if(!ws) return [];
+  return XLSX.utils.sheet_to_json(ws, {defval: ''}).filter(row => Object.values(row).some(v => v !== '' && v !== null && v !== undefined));
+}
+
+function importExcelBackup(event){
+  const file = event.target.files?.[0];
+  if(!file) return;
+  if(typeof XLSX === 'undefined'){
+    event.target.value = '';
+    return toast('Excel library failed to load.');
+  }
+  const reader = new FileReader();
+  reader.onload = e => {
+    try{
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, {type: 'array'});
+      if(!wb.SheetNames || !wb.SheetNames.length) throw new Error('Empty workbook');
+
+      const restored = emptyDb();
+
+      restored.clients = sheetToArray(wb, 'Clients').map(r => ({
+        id: String(r.id || uid()),
+        name: String(r.name || ''),
+        phone: String(r.phone || ''),
+        rate: num(r.rate),
+        note: String(r.note || ''),
+        openingDue: num(r.openingDue),
+        openingDueDate: String(r.openingDueDate || '')
+      }));
+
+      restored.production = sheetToArray(wb, 'Production').map(r => ({
+        id: String(r.id || uid()),
+        date: String(r.date || ''),
+        shift: String(r.shift || 'Day'),
+        clientId: String(r.clientId || ''),
+        qty: num(r.qty),
+        rateSnapshot: num(r.rateSnapshot),
+        serialId: String(r.serialId || ''),
+        batchId: String(r.batchId || ''),
+        order: num(r.order)
+      }));
+
+      restored.deliveries = sheetToArray(wb, 'Deliveries').map(r => ({
+        id: String(r.id || uid()),
+        date: String(r.date || ''),
+        clientId: String(r.clientId || ''),
+        qty: num(r.qty)
+      }));
+
+      restored.expenses = sheetToArray(wb, 'Expenses').map(r => ({
+        id: String(r.id || uid()),
+        date: String(r.date || ''),
+        month: String(r.month || ''),
+        expenseType: String(r.expenseType || 'weekly'),
+        weekStart: String(r.weekStart || ''),
+        weekEnd: String(r.weekEnd || ''),
+        amount: num(r.amount),
+        note: String(r.note || ''),
+        source: String(r.source || 'manual')
+      }));
+
+      restored.payments = sheetToArray(wb, 'Payments').map(r => ({
+        id: String(r.id || uid()),
+        clientId: String(r.clientId || ''),
+        date: String(r.date || ''),
+        month: String(r.month || ''),
+        amount: num(r.amount),
+        note: String(r.note || '')
+      }));
+
+      restored.staff = sheetToArray(wb, 'Staff').map(r => ({
+        id: String(r.id || uid()),
+        name: String(r.name || ''),
+        phone: String(r.phone || ''),
+        rate: num(r.rate)
+      }));
+
+      restored.attendance = sheetToArray(wb, 'Attendance').map(r => ({
+        id: String(r.id || uid()),
+        staffId: String(r.staffId || ''),
+        date: String(r.date || ''),
+        type: String(r.type || 'code'),
+        code: String(r.code || '')
+      }));
+
+      restored.payroll = sheetToArray(wb, 'Payroll').map(r => ({
+        id: String(r.id || uid()),
+        staffId: String(r.staffId || ''),
+        weekStart: String(r.weekStart || ''),
+        weekEnd: String(r.weekEnd || ''),
+        gross: num(r.gross),
+        extraPaid: num(r.extraPaid),
+        returned: num(r.returned),
+        net: num(r.net),
+        month: String(r.month || ''),
+        date: String(r.date || '')
+      }));
+
+      restored.rawOrders = sheetToArray(wb, 'RawOrders').map(r => ({
+        id: String(r.id || uid()),
+        clientId: String(r.clientId || ''),
+        receivedKg: num(r.receivedKg),
+        baselineProductionOrder: num(r.baselineProductionOrder),
+        createdAt: String(r.createdAt || ''),
+        closed: r.closed === true || String(r.closed).toLowerCase() === 'true',
+        closedAt: String(r.closedAt || ''),
+        receipts: []
+      }));
+
+      const rawReceiptRows = sheetToArray(wb, 'RawReceipts');
+      rawReceiptRows.forEach(r => {
+        const order = restored.rawOrders.find(o => o.id === String(r.orderId || ''));
+        if(order){
+          order.receipts.push({
+            id: String(r.receiptId || uid()),
+            date: String(r.date || ''),
+            kg: num(r.kg),
+            note: String(r.note || '')
+          });
+        }
+      });
+
+      restored.weekAdjustments = sheetToArray(wb, 'WeekAdjustments').map(r => ({
+        id: String(r.id || uid()),
+        staffId: String(r.staffId || ''),
+        start: String(r.start || ''),
+        end: String(r.end || ''),
+        advance: num(r.advance),
+        returned: num(r.returned)
+      }));
+
+      const overrides = {};
+      sheetToArray(wb, 'BillRateOverrides').forEach(r => {
+        if(r.key) overrides[String(r.key)] = num(r.rate);
+      });
+      restored.billRateOverrides = overrides;
+
+      const curName = factoryProfiles.find(p => p.id === activeFactoryId)?.name || 'current factory';
+      if(!confirm(`Restore Excel backup into "${curName}"? This will replace all existing data in this factory profile.`)) return;
+
+      db = normalizeDb(restored);
+      studioDraft = {Day:{}, Night:{}};
+      selectedClient = null;
+      persistCurrentDb();
+      renderAll();
+      fillSettingsPage();
+      toast('Excel backup restored successfully!');
+    }catch(err){
+      console.error(err);
+      toast('Could not read Excel backup file.');
+    }finally{
+      event.target.value = '';
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+/* Navigation */
+function toggleMoreMenu(e){e?.stopPropagation();$('moreMenu').classList.toggle('show')}
+function openMorePage(id){$('moreMenu').classList.remove('show');showTab(id)}
+document.addEventListener('click',e=>{if(!$('moreMenu')?.contains(e.target)&&!$('moreTab')?.contains(e.target))$('moreMenu')?.classList.remove('show')});
+function showTab(id){
+  $('moreMenu')?.classList.remove('show');
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===id||(b.dataset.tab==='more'&&!['home','production','materials','delivery'].includes(id))));
+  if(id==='production'){renderProductionStudio();renderProduction()}
+  if(id==='clients')renderClients();if(id==='staff')renderStaff();if(id==='materials')renderRawMaterials();if(id==='delivery')renderDeliveries();if(id==='reports')renderReports();if(id==='costing')renderCosting();if(id==='intelligence')renderIntelligence();if(id==='settings')fillSettingsPage();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+$('tabs').addEventListener('click',e=>{let b=e.target.closest('[data-tab]');if(b&&b.dataset.tab!=='more')showTab(b.dataset.tab)});
+function changeDashboardMonth(m){if(!m)return;['globalMonth','prodMonth','intelMonth','costMonth','billMonth','reportMonth'].forEach(id=>{if($(id))$(id).value=m});renderAll()}
+function shiftDashboardMonth(delta){let [y,m]=($('globalMonth').value||monthNow()).split('-').map(Number),d=new Date(y,m-1+delta,1);changeDashboardMonth(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`)}
+function setDashboardMonthToday(){changeDashboardMonth(monthNow())}
+
+/* Core Calculations */
+function clientName(id){return db.clients.find(c=>c.id===id)?.name||'Deleted client'}
+function clientProd(c,m){return db.production.filter(p=>p.clientId===c.id&&monthFilter(p.date,m))}
+function dailyBillRows(m){
+  let map=new Map();
+  db.production.filter(p=>!m||monthFilter(p.date,m)).forEach(p=>{
+    let k=p.date+'|'+p.clientId;
+    if(!map.has(k))map.set(k,{date:p.date,clientId:p.clientId,qty:0,rate:num(p.rateSnapshot??db.clients.find(c=>c.id===p.clientId)?.rate)});
+    map.get(k).qty+=num(p.qty);
+  });
+  return [...map.values()].map(x=>{let key=x.date+'|'+x.clientId,rate=num(db.billRateOverrides?.[key]??x.rate);return {...x,key,rate,bill:x.qty*rate}}).sort((a,b)=>a.date.localeCompare(b.date)||clientName(a.clientId).localeCompare(clientName(b.clientId)));
+}
+function billFor(c,m){return total(dailyBillRows(m).filter(r=>r.clientId===c.id),r=>r.bill)}
+function billPaid(c,m){return total(db.payments.filter(p=>p.clientId===c.id&&(!m||p.month===m)),p=>p.amount)}
+function clientLedger(c){
+  let tx=[{date:c.openingDueDate||'2000-01-01',kind:'Opening due',amount:num(c.openingDue)}];
+  dailyBillRows('').filter(x=>x.clientId===c.id).forEach(x=>tx.push({date:x.date,kind:`Bill · ${x.qty} bags × ${money(x.rate)}`,amount:x.bill}));
+  db.payments.filter(p=>p.clientId===c.id).forEach(p=>tx.push({date:p.date,kind:'Payment received'+(p.note?' · '+p.note:''),amount:-num(p.amount)}));
+  tx.sort((a,b)=>a.date.localeCompare(b.date)||((a.kind==='Opening due'?0:a.amount<0?2:1)-(b.kind==='Opening due'?0:b.amount<0?2:1)));
+  let bal=0;return tx.map(t=>(bal+=t.amount,{...t,balance:bal}));
+}
+function lifetimeDue(c){let l=clientLedger(c);return l.length?l[l.length-1].balance:0}
+function clientBagStock(clientId){return total(db.production.filter(p=>p.clientId===clientId),p=>p.qty)-total(db.deliveries.filter(d=>d.clientId===clientId),d=>d.qty)}
+function table(headers,rows,empty='No records yet.',tfoot=''){return rows.length?`<div class="tablewrap"><table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody>${tfoot?`<tfoot>${tfoot}</tfoot>`:''}</table></div>`:`<div class="empty">${empty}</div>`}
+function stat(label,value,sub='',icon=''){return `<div class="card stat"><div class="statTop"><div class="label">${label}</div>${icon?`<span class="statIcon">${icon}</span>`:''}</div><div class="value">${value}</div><small>${sub}</small></div>`}
+
+/* SVG Charts */
+function buildBarSVG(data,color='var(--brand)',height=180){
+  if(!data.length)return '<div class="empty">No data yet.</div>';
+  const max=Math.max(1,...data.map(d=>Math.abs(d.value))),w=640,padL=42,padB=28,padT=16,padR=10,chartW=w-padL-padR,chartH=height-padT-padB;
+  const barW=Math.max(6,Math.min(42,(chartW/data.length)*0.68)),gap=chartW/data.length;
+  let bars=data.map((d,i)=>{
+    let h=Math.max(2,(Math.abs(d.value)/max)*chartH),x=padL+i*gap+(gap-barW)/2,y=padT+chartH-h;
+    return `<g onmousemove="showTip(event,'${esc(d.tip||d.label+': '+d.value)}')" onmouseleave="hideTip()" style="cursor:pointer"><rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="4" fill="${d.color||color}" opacity="0.92"/><text x="${x+barW/2}" y="${height-9}" text-anchor="middle" font-size="10" fill="var(--muted)">${esc(d.label)}</text></g>`;
+  }).join('');
+  return `<div class="svgChartWrap"><svg viewBox="0 0 ${w} ${height}"><line x1="${padL}" y1="${padT}" x2="${w-padR}" y2="${padT}" stroke="var(--line)" stroke-dasharray="3"/><line x1="${padL}" y1="${padT+chartH}" x2="${w-padR}" y2="${padT+chartH}" stroke="var(--line)"/><text x="${padL-6}" y="${padT+4}" text-anchor="end" font-size="10" fill="var(--muted)">${Math.round(max).toLocaleString()}</text><text x="${padL-6}" y="${padT+chartH+4}" text-anchor="end" font-size="10" fill="var(--muted)">0</text>${bars}</svg></div>`;
+}
+function buildDonutSVG(segments,centerLabel='TOTAL',centerVal='0'){
+  let sum=total(segments,s=>s.value);if(!sum)return '<div class="empty">No data yet.</div>';
+  let r=50,c=2*Math.PI*r,off=0;
+  let circles=segments.map(s=>{let len=(s.value/sum)*c,el=`<circle cx="65" cy="65" r="${r}" fill="none" stroke="${s.color}" stroke-width="18" stroke-dasharray="${len} ${c}" stroke-dashoffset="${-off}" transform="rotate(-90 65 65)"/>`;off+=len;return el}).join('');
+  let legend=segments.map(s=>`<div class="legendRow"><span><i class="legendDot" style="background:${s.color}"></i>${esc(s.label)}</span><strong>${s.display||s.value.toLocaleString()} (${(s.value/sum*100).toFixed(1)}%)</strong></div>`).join('');
+  return `<div class="donutLayout"><svg viewBox="0 0 130 130" width="130" height="130" style="flex-shrink:0">${circles}<text x="65" y="62" text-anchor="middle" font-size="15" font-weight="850" fill="var(--ink)">${esc(centerVal)}</text><text x="65" y="77" text-anchor="middle" font-size="9" font-weight="700" fill="var(--muted)">${esc(centerLabel)}</text></svg><div class="donutLegend">${legend}</div></div>`;
+}
+function buildShiftDonutSVG(dayQty,nightQty){return buildDonutSVG([{label:'Day shift',value:dayQty,color:'var(--brand)'},{label:'Night shift',value:nightQty,color:'var(--slate-bar)'}],'TOTAL BAGS',(dayQty+nightQty).toLocaleString())}
+
+/* Production Entry Studio */
+function populateClientSelect(){
+  ['rawClient','deliveryClient'].forEach(id=>{
+    let el=$(id);if(!el)return;let old=el.value;
+    el.innerHTML=db.clients.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
+    if([...el.options].some(o=>o.value===old))el.value=old;
+  });
+  renderProductionStudio();
+}
+function selectBoardShift(shift){boardShift=shift==='Night'?'Night':'Day';$('shiftBtnDay')?.classList.toggle('active',boardShift==='Day');$('shiftBtnNight')?.classList.toggle('active',boardShift==='Night');renderProductionStudio()}
+function toggleClientChip(cid){
+  let map=studioDraft[boardShift];
+  if(map[cid]!==undefined){if(num(map[cid])===0)delete map[cid];else{let inp=document.querySelector(`.entryBagInput[data-cid="${cid}"]`);if(inp){inp.focus();inp.select()}return}}
+  else map[cid]=0;
+  renderProductionStudio();
+  let inp=document.querySelector(`.entryBagInput[data-cid="${cid}"]`);if(inp){inp.focus();inp.select()}
+}
+function removeStudioCard(cid){delete studioDraft[boardShift][cid];renderProductionStudio()}
+function stepStudioQty(cid,delta){
+  let next=Math.max(0,num(studioDraft[boardShift][cid])+delta);studioDraft[boardShift][cid]=next;
+  let inp=document.querySelector(`.entryBagInput[data-cid="${cid}"]`);if(inp)inp.value=next||'';
+  let card=document.querySelector(`.entryCard[data-cid="${cid}"]`);if(card)card.classList.toggle('hasQty',next>0);
+  updateStudioBar();
+}
+function setStudioQty(cid,val){
+  let next=Math.max(0,Math.floor(num(val)));studioDraft[boardShift][cid]=next;
+  let card=document.querySelector(`.entryCard[data-cid="${cid}"]`);if(card)card.classList.toggle('hasQty',next>0);
+  updateStudioBar();
+}
+function updateStudioBar(){
+  let d=total(Object.values(studioDraft.Day),v=>v),n=total(Object.values(studioDraft.Night),v=>v);
+  let activeClients=Object.values(studioDraft[boardShift]).filter(v=>num(v)>0).length;
+  if($('lsbDay'))$('lsbDay').textContent=d.toLocaleString();
+  if($('lsbNight'))$('lsbNight').textContent=n.toLocaleString();
+  if($('lsbClients'))$('lsbClients').textContent=activeClients;
+  if($('lsbTotal'))$('lsbTotal').textContent=(d+n).toLocaleString()+' bags';
+  document.querySelectorAll('.clientChip[data-cid]').forEach(ch=>{
+    let cid=ch.dataset.cid,q=num(studioDraft[boardShift][cid]),badge=ch.querySelector('.chipBadge');
+    if(q>0){if(!badge){badge=document.createElement('span');badge.className='chipBadge';ch.appendChild(badge)}badge.textContent=q}
+    else if(badge)badge.remove();
+    ch.classList.toggle('active',studioDraft[boardShift][cid]!==undefined);
+  });
+}
+function renderProductionStudio(){
+  let chipWrap=$('clientQuickChips'),cardWrap=$('studioCardsGrid');if(!chipWrap||!cardWrap)return;
+  if(!db.clients.length){chipWrap.innerHTML='';cardWrap.innerHTML='<div class="empty" style="grid-column:1/-1">Add a client first.<br><button class="btn small" style="margin-top:10px" onclick="openClientModal()">＋ Add client</button></div>';updateStudioBar();return}
+  let map=studioDraft[boardShift];
+  chipWrap.innerHTML=db.clients.map(c=>`<button type="button" class="clientChip ${map[c.id]!==undefined?'active':''}" data-cid="${c.id}" onclick="toggleClientChip('${c.id}')">${esc(c.name)}${num(map[c.id])>0?`<span class="chipBadge">${num(map[c.id])}</span>`:''}</button>`).join('');
+  let ids=Object.keys(map).filter(id=>db.clients.some(c=>c.id===id));
+  cardWrap.innerHTML=ids.length?ids.map(id=>{
+    let c=db.clients.find(x=>x.id===id),q=num(map[id]);
+    return `<div class="entryCard ${q>0?'hasQty':''}" data-cid="${id}">
+      <div class="entryCardHead"><div><strong>${esc(c.name)}</strong><div style="margin-top:4px"><span class="entryRatePill">${money(c.rate)}/bag</span> <span class="mini">${boardShift}</span></div></div><button type="button" class="entryRemoveBtn" onclick="removeStudioCard('${id}')">✕</button></div>
+      <div class="entryCounterRow"><button type="button" class="stepperBtn" onclick="stepStudioQty('${id}',-1)">−</button><input type="number" min="0" step="1" class="entryBagInput" data-cid="${id}" value="${q||''}" placeholder="0" oninput="setStudioQty('${id}',this.value)"><button type="button" class="stepperBtn" onclick="stepStudioQty('${id}',1)">+</button></div>
+      <div class="presetPills"><button type="button" class="presetPill" onclick="stepStudioQty('${id}',5)">+5</button><button type="button" class="presetPill" onclick="stepStudioQty('${id}',10)">+10</button><button type="button" class="presetPill" onclick="stepStudioQty('${id}',25)">+25</button><button type="button" class="presetPill" onclick="stepStudioQty('${id}',50)">+50</button><button type="button" class="presetPill" onclick="stepStudioQty('${id}',100)">+100</button></div>
+    </div>`;
+  }).join(''):`<div class="empty" style="grid-column:1/-1;border:1.5px dashed var(--line);border-radius:12px;background:var(--panel-alt)">Tap any client chip above to add their <strong>${boardShift} Shift</strong> bag entry card.</div>`;
+  updateStudioBar();
+}
+function clearShiftStudio(){studioDraft={Day:{},Night:{}};renderProductionStudio();toast('Draft cleared.')}
+function saveShiftStudio(){
+  let date=$('prodDate')?.value||today(),count=0,batchId=uid();
+  ['Day','Night'].forEach(shift=>{
+    Object.entries(studioDraft[shift]).forEach(([cid,qty])=>{
+      let q=Math.floor(num(qty));if(q>0&&db.clients.some(c=>c.id===cid)){
+        db.production.push({id:uid(),batchId,serialId:'daily_'+date+'_'+cid,date,shift,clientId:cid,qty:q,rateSnapshot:num(db.clients.find(c=>c.id===cid)?.rate),order:Date.now()+count});count++;
+      }
+    });
+  });
+  if(!count)return toast('Enter bags for at least one client.');
+  studioDraft={Day:{},Night:{}};save();toast(`Saved ${count} production entr${count===1?'y':'ies'}.`);
+}
+function duplicateLastDayProduction(){
+  if(!db.production.length)return toast('No previous production found.');
+  let last=[...new Set(db.production.map(p=>p.date))].sort().pop();
+  studioDraft={Day:{},Night:{}};
+  db.production.filter(p=>p.date===last).forEach(r=>{let sh=r.shift==='Night'?'Night':'Day';studioDraft[sh][r.clientId]=num(studioDraft[sh][r.clientId])+num(r.qty)});
+  renderProductionStudio();toast('Copied entries from '+fmtDate(last));
+}
+
+/* Monthly Production List (Clean + Edit Toggle) */
+const ICON_EDIT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+const ICON_DEL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>';
+
+function getAllMonthDates(m){
+  let [y,mo]=m.split('-').map(Number);
+  let dim=new Date(y,mo,0).getDate();
+  return Array.from({length:dim},(_,i)=>`${m}-${String(i+1).padStart(2,'0')}`);
+}
+function toggleProdEditMode(){
+  prodEditMode=!prodEditMode;
+  let btn=$('prodEditToggleBtn');
+  if(btn){
+    btn.textContent=prodEditMode?'Done':'Edit';
+    btn.classList.toggle('secondary',!prodEditMode);
+  }
+  let tbl=document.querySelector('#monthlyProductionList .prodListTable');
+  if(tbl)tbl.classList.toggle('edit-mode',prodEditMode);
+}
+function editProductionEntry(id){
+  let p=db.production.find(x=>x.id===id);if(!p)return;
+  modal('Edit production entry',`<form id="epForm" class="formgrid">
+    <div class="field"><label>Date</label><input type="date" id="epDate" value="${p.date}" required></div>
+    <div class="field"><label>Shift</label><select id="epShift"><option ${p.shift==='Day'?'selected':''}>Day</option><option ${p.shift==='Night'?'selected':''}>Night</option></select></div>
+    <div class="field"><label>Client</label><select id="epClient">${db.clients.map(c=>`<option value="${c.id}" ${c.id===p.clientId?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+    <div class="field"><label>Bags</label><input type="number" id="epQty" min="1" step="1" value="${p.qty}" required></div>
+    <div class="actions" style="grid-column:1/-1"><button class="btn">Update entry</button><button type="button" class="btn danger" onclick="deleteRecord('production','${p.id}');closeModal()">Delete</button></div>
+  </form>`);
+  $('epForm').onsubmit=e=>{
+    e.preventDefault();
+    Object.assign(p,{date:$('epDate').value,shift:$('epShift').value,clientId:$('epClient').value,qty:Math.max(1,num($('epQty').value))});
+    closeModal();save();toast('Production updated.');
+  };
+}
+function renderProduction(){
+  let wrap=$('monthlyProductionList');
+  if(!wrap)return;
+  let m=$('prodMonth')?.value||monthNow();
+  let dates=getAllMonthDates(m);
+  let ps=db.production.filter(p=>monthFilter(p.date,m));
+  let totalDay=0,totalNight=0;
+
+  const renderShiftCell=list=>{
+    if(!list.length)return '<span class="mini">—</span>';
+    return list.map(p=>`<div class="prodEntryRow">
+      <span>${esc(clientName(p.clientId))} — <strong>${num(p.qty).toLocaleString()} bags</strong></span>
+      <span class="prodEntryActions">
+        <button type="button" class="chipIconBtn" title="Edit" onclick="editProductionEntry('${p.id}')">${ICON_EDIT}</button>
+        <button type="button" class="chipIconBtn del" title="Delete" onclick="deleteRecord('production','${p.id}')">${ICON_DEL}</button>
+      </span>
+    </div>`).join('');
+  };
+
+  let rows=dates.map(d=>{
+    let dayRows=ps.filter(p=>p.date===d&&p.shift!=='Night');
+    let nightRows=ps.filter(p=>p.date===d&&p.shift==='Night');
+    let ds=total(dayRows,p=>p.qty);
+    let ns=total(nightRows,p=>p.qty);
+    totalDay+=ds;totalNight+=ns;
+    let dayTotal=ds+ns;
+    return `<tr class="${dayTotal?'':'is-empty'}">
+      <td><strong>${fmtDayMonth(d)}</strong></td>
+      <td style="white-space:normal">${renderShiftCell(dayRows)}</td>
+      <td style="white-space:normal">${renderShiftCell(nightRows)}</td>
+      <td><strong>${dayTotal?dayTotal.toLocaleString():'—'}</strong></td>
+    </tr>`;
+  }).join('');
+
+  let grandTotal=totalDay+totalNight;
+  let btn=$('prodEditToggleBtn');
+  if(btn){
+    btn.textContent=prodEditMode?'Done':'Edit';
+    btn.classList.toggle('secondary',!prodEditMode);
+  }
+  wrap.innerHTML=`<div class="tablewrap prodListTable ${prodEditMode?'edit-mode':''}">
+    <table>
+      <thead><tr><th>Date</th><th>Day Shift</th><th>Night Shift</th><th>Total</th></tr></thead>
+      <tbody>${rows}</tbody>
+      <tfoot>
+        <tr class="prodMonthlyTotalRow">
+          <td>Monthly Total</td>
+          <td>Day: ${totalDay.toLocaleString()} bags</td>
+          <td>Night: ${totalNight.toLocaleString()} bags</td>
+          <td>${grandTotal.toLocaleString()} bags</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>`;
+}
+/* Renderers */
+function renderAll(){
+  renderFactorySelect();populateClientSelect();renderHome();renderProduction();renderMonthly();
+  renderClients();renderExpenses();renderStaff();renderPayrollHistory();renderRawMaterials();
+  renderDeliveries();renderCosting();renderIntelligence();renderReports();
+}
+function renderHome(){
+  let m=$('globalMonth').value||monthNow(),ps=db.production.filter(p=>monthFilter(p.date,m));
+  let qty=total(ps,p=>p.qty),billed=total(db.clients,c=>billFor(c,m)),due=total(db.clients,c=>lifetimeDue(c));
+  let exp=total(db.expenses.filter(x=>x.source!=='payroll'&&(x.month||String(x.date||'').slice(0,7))===m),x=>x.amount)+total(db.payroll.filter(x=>(x.month||String(x.date||x.weekEnd||'').slice(0,7))===m),x=>x.net);
+  $('homeSubtitle').textContent=new Date(m+'-02T00:00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'})+' summary';
+  $('productionCount').textContent=ps.length+' records';
+  $('homeStats').innerHTML=stat('Bags produced',qty.toLocaleString(),'Day & night shifts')+stat('Bills generated',money(billed),'Selected month')+stat('Client dues',money(due),'All unpaid balances')+stat('Expenses',money(exp),'Includes payroll');
+  let activeOrders=db.rawOrders.filter(o=>!o.closed),rawTotal=total(activeOrders,o=>num(o.receivedKg)),stockLeft=total(db.clients,c=>Math.max(0,clientBagStock(c.id)));
+  $('homeExtraStats').innerHTML=stat('Raw materials active',rawTotal.toLocaleString()+' kg',activeOrders.length+' active orders')+stat('Stock to deliver',stockLeft.toLocaleString()+' bags','Waiting pickup');
+  $('homeDue').textContent=money(due);
+  let [yy,mm]=m.split('-').map(Number),days=new Date(yy,mm,0).getDate(),weeks={};
+  for(let i=1;i<=days;i++){let d=`${m}-${String(i).padStart(2,'0')}`,w=payrollWeekStart(d);weeks[w]=(weeks[w]||0)+total(ps.filter(p=>p.date===d),p=>p.qty)}
+  $('homeWeeklyChart').innerHTML=buildBarSVG(Object.entries(weeks).sort((a,b)=>a[0].localeCompare(b[0])).map(([d,v],i)=>({label:'Wk '+(i+1),value:v,tip:`Week of ${fmtDate(d)}: ${v} bags`})));
+  $('homeShiftMix').innerHTML=buildShiftDonutSVG(total(ps.filter(p=>p.shift==='Day'),p=>p.qty),total(ps.filter(p=>p.shift==='Night'),p=>p.qty));
+  let dueClients=db.clients.map(c=>({client:c,amount:lifetimeDue(c)})).filter(x=>x.amount>0).sort((a,b)=>b.amount-a.amount);
+  let alerts=[];
+  if(dueClients.length)alerts.push({icon:'৳',kind:'warn',title:`${money(due)} due from ${dueClients.length} client(s)`,detail:'Review ledgers.',action:"showTab('clients')",label:'Open clients'});
+  if(stockLeft>0)alerts.push({icon:'⇢',kind:'warn',title:`${stockLeft} bags waiting delivery`,detail:'Record pickup deliveries.',action:"showTab('delivery')",label:'Open delivery'});
+  if(!alerts.length)alerts.push({icon:'✓',kind:'good',title:'All operations look healthy',detail:'No pending alerts.',action:"showTab('production')",label:'Open studio'});
+  $('homeAlerts').innerHTML=alerts.map(a=>`<div class="homeAlert ${a.kind}"><span class="homeAlertIcon">${a.icon}</span><div><strong style="font-size:12.5px">${esc(a.title)}</strong><div class="mini">${esc(a.detail)}</div><button class="backlink" onclick="${a.action}">${a.label} →</button></div></div>`).join('');
+  $('homeDueList').innerHTML=dueClients.slice(0,5).map(x=>`<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)"><span>${esc(x.client.name)}</span><strong>${money(x.amount)}</strong></div>`).join('')||'<div class="empty">No dues.</div>';
+  let by=db.clients.map(c=>({name:c.name,qty:total(clientProd(c,m),p=>p.qty)})).filter(x=>x.qty).sort((a,b)=>b.qty-a.qty),maxC=Math.max(1,...by.map(x=>x.qty));
+  $('homeProduction').innerHTML=by.length?by.slice(0,6).map(x=>`<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;margin-bottom:4px"><strong>${esc(x.name)}</strong><span>${x.qty} bags</span></div><div class="bar"><span style="width:${x.qty/maxC*100}%"></span></div></div>`).join(''):'<div class="empty">No production.</div>';
+  let yest=addDays(today(),-1);
+  $('homeDailyProduction').innerHTML=[['Today',today()],['Yesterday',yest]].map(([l,dt])=>{let r=db.production.filter(p=>p.date===dt),d=total(r.filter(p=>p.shift==='Day'),p=>p.qty),n=total(r.filter(p=>p.shift==='Night'),p=>p.qty);return `<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between"><strong>${l} · ${fmtDate(dt)}</strong><strong>${d+n} bags</strong></div><div class="mini">Day: ${d} · Night: ${n}</div></div>`}).join('');
+  let act=[];
+  ps.forEach(x=>act.push({date:x.date,icon:'▦',title:'Production',detail:`${clientName(x.clientId)} · ${x.shift}`,value:`${x.qty} bags`}));
+  db.deliveries.filter(x=>monthFilter(x.date,m)).forEach(x=>act.push({date:x.date,icon:'⇢',title:'Delivery',detail:clientName(x.clientId),value:`${x.qty} bags`}));
+  db.payments.filter(x=>monthFilter(x.date,m)).forEach(x=>act.push({date:x.date,icon:'৳',title:'Payment',detail:clientName(x.clientId),value:money(x.amount)}));
+  act.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  $('homeActivity').innerHTML=act.slice(0,8).map(x=>`<div class="activityItem"><span class="activityIcon">${x.icon}</span><div class="activityMain"><strong>${esc(x.title)}</strong><small>${esc(x.detail)} · ${fmtDate(x.date)}</small></div><span class="activityValue">${esc(x.value)}</span></div>`).join('')||'<div class="empty">No recent activity.</div>';
+}
+
+/* Raw Materials (Simplified) */
+function rawOrderProgress(o){return {bags:total(db.production.filter(p=>p.clientId===o.clientId&&(p.date>o.createdAt||(p.date===o.createdAt&&num(p.order)>num(o.baselineProductionOrder)))),p=>p.qty),receivedKg:num(o.receivedKg)}}
+function renderRawMaterials(){
+  let active=db.rawOrders.filter(o=>!o.closed),closed=db.rawOrders.filter(o=>o.closed);
+  $('rawActiveCount').textContent=active.length+' active';
+  $('rawClientSummary').innerHTML=active.length?active.map(o=>{let p=rawOrderProgress(o);return `<div class="rawOrder"><div class="panelhead"><div><strong>${esc(clientName(o.clientId))}</strong><div class="mini">Started ${fmtDate(o.createdAt)}</div></div><span class="pill amber">Active</span></div><div class="three"><div><div class="mini">Raw received</div><strong>${p.receivedKg.toLocaleString()} kg</strong></div><div><div class="mini">Bags produced</div><strong>${p.bags.toLocaleString()} bags</strong></div><div><div class="mini">Receipts</div><strong>${(o.receipts||[]).length}</strong></div></div><div class="actions" style="margin-top:12px"><button class="btn secondary small" onclick="closeRawOrder('${o.id}')">Mark complete</button><button class="btn ghost small" onclick="showRawEntries('${o.id}')">Entries</button></div></div>`}).join(''):'<div class="empty">No active orders.</div>';
+  $('rawHistory').innerHTML=closed.length?table(['Client','Received (kg)','Bags produced','Closed',''],closed.map(o=>{let p=rawOrderProgress(o);return `<tr><td><strong>${esc(clientName(o.clientId))}</strong></td><td>${p.receivedKg.toLocaleString()} kg</td><td>${p.bags}</td><td>${fmtDate(o.closedAt)}</td><td><button class="btn ghost small" onclick="reopenRawOrder('${o.id}')">Reopen</button></td></tr>`})): '<div class="empty">No completed orders.</div>';
+}
+function closeRawOrder(id){let o=db.rawOrders.find(x=>x.id===id);if(!o||!confirm('Mark complete?'))return;o.closed=true;o.closedAt=today();save()}
+function reopenRawOrder(id){let o=db.rawOrders.find(x=>x.id===id);if(!o)return;o.closed=false;o.closedAt='';save()}
+function showRawEntries(orderId){
+  let o=db.rawOrders.find(x=>x.id===orderId);if(!o)return;
+  modal('Entries · '+clientName(o.clientId),table(['Date','Raw (kg)','Note',''],(o.receipts||[]).map(r=>`<tr><td>${fmtDate(r.date)}</td><td>${num(r.kg).toLocaleString()} kg</td><td>${esc(r.note||'—')}</td><td><button class="btn ghost small" onclick="editRawReceipt('${o.id}','${r.id}')">Edit</button> <button class="btn danger small" onclick="deleteRawReceipt('${o.id}','${r.id}');closeModal()">Delete</button></td></tr>`)));
+}
+function editRawReceipt(orderId,receiptId){
+  let o=db.rawOrders.find(x=>x.id===orderId),r=o?.receipts?.find(x=>x.id===receiptId);if(!r)return;
+  modal('Edit receipt',`<form id="erForm" class="formgrid"><div class="field"><label>Date</label><input type="date" id="erDate" value="${r.date}" required></div><div class="field"><label>Raw (kg)</label><input type="number" id="erKg" min=".001" step=".001" value="${r.kg}" required></div><div class="field" style="grid-column:1/-1"><label>Note</label><input id="erNote" value="${esc(r.note||'')}"></div><div class="actions" style="grid-column:1/-1"><button class="btn">Update</button></div></form>`);
+  $('erForm').onsubmit=e=>{e.preventDefault();let oldKg=num(r.kg),newKg=num($('erKg').value);r.date=$('erDate').value;r.kg=newKg;r.note=$('erNote').value.trim();o.receivedKg=Math.max(0,num(o.receivedKg)-oldKg+newKg);closeModal();save();toast('Receipt updated.')};
+}
+function deleteRawReceipt(orderId,receiptId){
+  let o=db.rawOrders.find(x=>x.id===orderId);if(!o||!confirm('Delete receipt?'))return;
+  let r=o.receipts.find(x=>x.id===receiptId);o.receivedKg=Math.max(0,num(o.receivedKg)-num(r?.kg));o.receipts=o.receipts.filter(x=>x.id!==receiptId);
+  if(!o.receipts.length)db.rawOrders=db.rawOrders.filter(x=>x.id!==orderId);save();
+}
+
+/* Delivery */
+function renderDeliveries(){
+  $('deliveryStock').innerHTML=table(['Client','Produced','Delivered','Stock'],db.clients.map(c=>{let m=total(db.production.filter(p=>p.clientId===c.id),p=>p.qty),d=total(db.deliveries.filter(x=>x.clientId===c.id),x=>x.qty),s=m-d;return `<tr><td><strong>${esc(c.name)}</strong></td><td>${m}</td><td>${d}</td><td class="${s<0?'stockbad':'stockgood'}">${s}</td></tr>`}),'No clients.');
+  $('deliveryHistory').innerHTML=table(['Date','Client','Bags',''],db.deliveries.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<tr><td>${fmtDate(x.date)}</td><td>${esc(clientName(x.clientId))}</td><td>${x.qty}</td><td><button class="btn danger small" onclick="deleteRecord('deliveries','${x.id}')">Delete</button></td></tr>`),'No deliveries.');
+}
+
+/* Monthly Bills */
+function editDailyBillRate(key,rate){
+  modal('Override bill rate',`<form id="brForm" class="formgrid"><div class="field" style="grid-column:1/-1"><label>Rate per bag</label><input id="brVal" type="number" min="0" step=".01" value="${rate}" required></div><div class="actions" style="grid-column:1/-1"><button class="btn">Save rate</button><button type="button" class="btn secondary" onclick="delete db.billRateOverrides['${key}'];save();closeModal()">Use default</button></div></form>`);
+  $('brForm').onsubmit=e=>{e.preventDefault();db.billRateOverrides[key]=num($('brVal').value);closeModal();save();toast('Rate updated.')};
+}
+function renderMonthly(){
+  let m=$('billMonth').value||monthNow(),q=($('billSearch')?.value||'').toLowerCase().trim(),rows=dailyBillRows(m).filter(x=>!q||clientName(x.clientId).toLowerCase().includes(q));
+  $('monthlyTable').innerHTML=table(['Date','Client','Bags','Rate','Total'],rows.map(x=>`<tr><td>${fmtDate(x.date)}</td><td><strong>${esc(clientName(x.clientId))}</strong></td><td>${x.qty}</td><td>${money(x.rate)} <button class="btn ghost small" onclick="editDailyBillRate('${x.key}',${x.rate})">Edit</button></td><td><strong>${money(x.bill)}</strong></td></tr>`))+(rows.length?`<div class="panelhead" style="margin-top:12px"><strong>Total (${rows.length} rows)</strong><strong style="font-size:18px">${money(total(rows,x=>x.bill))}</strong></div>`:'');
+}
+function printMonthly(){
+  let m=$('billMonth').value||monthNow(),rows=dailyBillRows(m),fname=factoryProfiles.find(p=>p.id===activeFactoryId)?.name||'FactoryOS';
+  const body=`<h2>${esc(fname)} — Bills (${m})</h2><table><tr><th>Date</th><th>Client</th><th>Bags</th><th>Rate</th><th>Total</th></tr>${rows.map(x=>`<tr><td>${fmtDate(x.date)}</td><td>${esc(clientName(x.clientId))}</td><td>${x.qty}</td><td>${money(x.rate)}</td><td>${money(x.bill)}</td></tr>`).join('')}</table><h3>Total: ${money(total(rows,x=>x.bill))}</h3>`;
+  const css='body{font:14px Arial;padding:28px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #cbd5e1;padding:8px;text-align:left}';
+  if(isNative()){
+    const html=`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bills ${m}</title><style>${css}</style></head><body>${body}</body></html>`;
+    return saveAndShareFile(`Bills-${m}.html`,html,'text/html',false).catch(err=>{if(!/cancel/i.test(String(err&&err.message||err)))toast('Share failed: '+(err&&err.message||err))});
+  }
+  const w=window.open('','_blank');
+  if(!w)return toast('Allow pop-ups to print.');
+  w.document.write(`<html><head><title>Bills ${m}</title><style>${css}</style></head><body>${body}<script>window.print()<\/script></body></html>`);w.document.close();
+}
+
+/* Clients */
+function renderClients(){
+  let m=$('globalMonth').value||monthNow(),q=($('clientSearch').value||'').toLowerCase();
+  $('clientStats').innerHTML=stat('Clients',db.clients.length)+stat('Month bills',money(total(db.clients,c=>billFor(c,m))))+stat('Month payments',money(total(db.clients,c=>billPaid(c,m))))+stat('Total dues',money(total(db.clients,c=>lifetimeDue(c))));
+  $('clientList').innerHTML=db.clients.filter(c=>c.name.toLowerCase().includes(q)).map(c=>`<button class="clientitem" onclick="openClientDetail('${c.id}')"><strong>${esc(c.name)}</strong><small>${esc(c.phone||'No phone')} · ${money(c.rate)}/bag</small><div class="due money">${money(lifetimeDue(c))} <span class="mini">due</span></div></button>`).join('')||'<div class="empty">No clients found.</div>';
+  if(selectedClient&&db.clients.some(c=>c.id===selectedClient))renderClientDetail(selectedClient);
+}
+function copyClientBalance(id){
+  let c=db.clients.find(x=>x.id===id);if(!c)return;
+  let txt=`${factoryProfiles.find(p=>p.id===activeFactoryId)?.name||'FactoryOS'}\nClient: ${c.name}\nTotal Due: ${money(lifetimeDue(c))}\nDate: ${fmtDate(today())}`;
+  if(isNative()&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Share){window.Capacitor.Plugins.Share.share({text:txt}).catch(()=>{});return}
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Balance copied!')).catch(()=>toast(txt));
+}
+function openClientModal(){
+  modal('Add client',`<form id="cForm" class="formgrid"><div class="field" style="grid-column:1/-1"><label>Name</label><input id="cName" required></div><div class="field"><label>Phone</label><input id="cPhone"></div><div class="field"><label>Rate / bag</label><input id="cRate" type="number" min="0" step=".01" value="0" required></div><div class="field" style="grid-column:1/-1"><label>Notes</label><input id="cNote"></div><div class="actions" style="grid-column:1/-1"><button class="btn">Save</button></div></form>`);
+  $('cForm').onsubmit=e=>{e.preventDefault();db.clients.push({id:uid(),name:$('cName').value.trim(),phone:$('cPhone').value.trim(),rate:num($('cRate').value),note:$('cNote').value.trim()});closeModal();save();toast('Client added.')};
+}
+function openClientDetail(id){selectedClient=id;renderClientDetail(id);$('clientDetail').scrollIntoView({behavior:'smooth'})}
+function renderClientDetail(id){
+  let c=db.clients.find(x=>x.id===id);if(!c)return;let m=$('globalMonth').value||monthNow(),ledger=clientLedger(c);
+  $('clientDetail').style.display='block';
+  $('clientDetail').innerHTML=`<button class="backlink" onclick="$('clientDetail').style.display='none';selectedClient=null">← Close ledger</button><div class="panelhead" style="margin-top:8px"><div><h3>${esc(c.name)}</h3><div class="mini">${esc(c.phone||'No phone')}</div></div><div class="actions"><button class="btn ghost small" onclick="copyClientBalance('${id}')">Copy balance</button><button class="btn secondary small" onclick="editClient('${id}')">Edit</button></div></div><div class="grid cols-3">${stat('Month bills',money(billFor(c,m)))}${stat('Month payments',money(billPaid(c,m)))}${stat('Total due',money(lifetimeDue(c)))}</div><div class="panelhead"><h3>Account ledger</h3><div class="actions"><button class="btn secondary small" onclick="setOpeningDue('${id}')">Opening due</button><button class="btn small" onclick="recordPayment('${id}','${m}')">＋ Payment</button></div></div>${table(['Date','Entry','Amount','Balance'],ledger.map(t=>`<tr><td>${fmtDate(t.date)}</td><td>${esc(t.kind)}</td><td class="${t.amount<0?'payment-red':''}">${t.amount<0?'−':''}${money(Math.abs(t.amount))}</td><td><strong>${money(t.balance)}</strong></td></tr>`))}`;
+}
+function editClient(id){
+  let c=db.clients.find(x=>x.id===id);
+  modal('Edit client',`<form id="ecForm" class="formgrid"><div class="field" style="grid-column:1/-1"><label>Name</label><input id="ecName" value="${esc(c.name)}" required></div><div class="field"><label>Phone</label><input id="ecPhone" value="${esc(c.phone||'')}"></div><div class="field"><label>Rate / bag</label><input id="ecRate" type="number" min="0" step=".01" value="${c.rate}" required></div><div class="actions" style="grid-column:1/-1"><button class="btn">Update</button><button type="button" class="btn danger" onclick="deleteClient('${id}')">Delete</button></div></form>`);
+  $('ecForm').onsubmit=e=>{e.preventDefault();Object.assign(c,{name:$('ecName').value.trim(),phone:$('ecPhone').value.trim(),rate:num($('ecRate').value)});closeModal();save();renderClientDetail(id)};
+}
+function deleteClient(id){if(!confirm('Delete client?'))return;db.clients=db.clients.filter(c=>c.id!==id);closeModal();selectedClient=null;save()}
+function setOpeningDue(id){
+  let c=db.clients.find(x=>x.id===id);
+  modal('Opening due',`<form id="odForm" class="formgrid"><div class="field"><label>Amount</label><input type="number" id="odAmt" min="0" step=".01" value="${num(c.openingDue)}" required></div><div class="field"><label>Date</label><input type="date" id="odDate" value="${c.openingDueDate||today()}" required></div><div class="actions" style="grid-column:1/-1"><button class="btn">Save</button></div></form>`);
+  $('odForm').onsubmit=e=>{e.preventDefault();c.openingDue=num($('odAmt').value);c.openingDueDate=$('odDate').value;closeModal();save();renderClientDetail(id)};
+}
+function recordPayment(id,m){
+  modal('Record payment',`<form id="payForm" class="formgrid"><div class="field"><label>Date</label><input type="date" id="payDate" value="${today()}" required></div><div class="field"><label>Month</label><input type="month" id="payMonth" value="${m}" required></div><div class="field"><label>Amount</label><input type="number" id="payAmt" min=".01" step=".01" required></div><div class="field"><label>Note</label><input id="payNote"></div><div class="actions" style="grid-column:1/-1"><button class="btn">Save</button></div></form>`);
+  $('payForm').onsubmit=e=>{e.preventDefault();db.payments.push({id:uid(),clientId:id,date:$('payDate').value,month:$('payMonth').value,amount:num($('payAmt').value),note:$('payNote').value.trim()});closeModal();save();renderClientDetail(id)};
+}
+
+/* Expenses */
+function payrollWeekStart(date){let d=new Date(date+'T00:00:00'),back=(d.getDay()+2)%7;d.setDate(d.getDate()-back);return dateKey(d)}
+function payrollWeekEnd(start){return addDays(start,6)}
+function expenseMonths(){let ms=new Set([monthNow(),$('globalMonth')?.value||monthNow()]);db.expenses.forEach(x=>ms.add(x.month||String(x.date).slice(0,7)));return [...ms].sort().reverse()}
+function expenseWeeks(){let ws=new Map();db.expenses.filter(x=>(x.expenseType||'weekly')==='weekly').forEach(x=>{let a=x.weekStart||payrollWeekStart(x.date),b=x.weekEnd||payrollWeekEnd(a);ws.set(a+'|'+b,{start:a,end:b})});return [...ws.values()].sort((a,b)=>b.start.localeCompare(a.start))}
+function renderExpenses(){
+  let months=expenseMonths(),weeks=expenseWeeks(),mSel=$('expenseMonthSelect'),wSel=$('expenseWeekSelect'),oldM=mSel.value,oldW=wSel.value;
+  mSel.innerHTML=months.map(m=>`<option value="${m}">${m}</option>`).join('');
+  wSel.innerHTML=weeks.map(w=>`<option value="${w.start}|${w.end}">${fmtDate(w.start)}–${fmtDate(w.end)}</option>`).join('');
+  mSel.value=months.includes(oldM)?oldM:($('globalMonth').value||monthNow());
+  wSel.value=weeks.some(w=>w.start+'|'+w.end===oldW)?oldW:(weeks[0]?weeks[0].start+'|'+weeks[0].end:'');
+  let m=mSel.value||monthNow(),[start]=(wSel.value||'').split('|');
+  let weekly=start?db.expenses.filter(x=>(x.expenseType||'weekly')==='weekly'&&(x.weekStart||payrollWeekStart(x.date))===start):[];
+  let wt=total(db.expenses.filter(x=>(x.expenseType||'weekly')==='weekly'&&(x.month||x.date.slice(0,7))===m),x=>x.amount);
+  let monthly=db.expenses.filter(x=>x.expenseType==='monthly'&&(x.month||x.date.slice(0,7))===m),mt=total(monthly,x=>x.amount);
+  let pt=total(db.payroll.filter(x=>(x.month||String(x.date||x.weekEnd).slice(0,7))===m),x=>x.net);
+  $('expenseStats').innerHTML=stat('Selected week',money(total(weekly,x=>x.amount)))+stat('Weekly total',money(wt))+stat('Staff payroll',money(pt))+stat('Month total',money(wt+mt+pt));
+  $('weeklyExpenses').innerHTML=table(['Date','Note','Amount',''],weekly.map(x=>`<tr><td>${fmtDate(x.date)}</td><td>${esc(x.note||'Weekly')}</td><td>${money(x.amount)}</td><td><button class="btn danger small" onclick="deleteRecord('expenses','${x.id}')">Delete</button></td></tr>`),'No weekly expenses.');
+  $('monthlyExpenses').innerHTML=table(['Date','Note','Amount',''],monthly.map(x=>`<tr><td>${fmtDate(x.date)}</td><td>${esc(x.note||'Monthly')}</td><td>${money(x.amount)}</td><td><button class="btn danger small" onclick="deleteRecord('expenses','${x.id}')">Delete</button></td></tr>`),'No monthly expenses.');
+}
+
+/* Staff & Payroll */
+function openStaffModal(){
+  modal('Add staff',`<form id="sForm" class="formgrid"><div class="field" style="grid-column:1/-1"><label>Name</label><input id="sName" required></div><div class="field"><label>Phone</label><input id="sPhone"></div><div class="field"><label>Weekly rate (6 shifts)</label><input id="sRate" type="number" min="0" step=".01" value="4000" required></div><div class="actions" style="grid-column:1/-1"><button class="btn">Save</button></div></form>`);
+  $('sForm').onsubmit=e=>{e.preventDefault();db.staff.push({id:uid(),name:$('sName').value.trim(),phone:$('sPhone').value.trim(),rate:num($('sRate').value)});closeModal();save()};
+}
+function editStaff(id){
+  let s=db.staff.find(x=>x.id===id);
+  modal('Edit staff',`<form id="esForm" class="formgrid"><div class="field" style="grid-column:1/-1"><label>Name</label><input id="esName" value="${esc(s.name)}" required></div><div class="field"><label>Phone</label><input id="esPhone" value="${esc(s.phone||'')}"></div><div class="field"><label>Weekly rate</label><input id="esRate" type="number" min="0" step=".01" value="${s.rate}" required></div><div class="actions" style="grid-column:1/-1"><button class="btn">Update</button></div></form>`);
+  $('esForm').onsubmit=e=>{e.preventDefault();Object.assign(s,{name:$('esName').value.trim(),phone:$('esPhone').value.trim(),rate:num($('esRate').value)});closeModal();save()};
+}
+function getAttendanceCode(sid,date){return (db.attendance.find(x=>x.staffId===sid&&x.date===date&&x.type==='code')?.code||'').toUpperCase()}
+function parseAttendanceCode(raw,date){
+  let code=String(raw||'').toUpperCase().replace(/[^DN0-9]/g,''),fri=new Date(date+'T00:00:00').getDay()===5,m=code.match(/^(\d+)([DN])$/);
+  if(m)return {normal:0,ot:parseInt(m[1],10)};
+  let d=(code.match(/D/g)||[]).length,n=(code.match(/N/g)||[]).length;
+  return fri?{normal:0,ot:d+n}:{normal:(d>0?1:0)+(n>0?1:0),ot:Math.max(0,d-1)+Math.max(0,n-1)};
+}
+function currentPayStart(){return $('payPeriodStart').value||payrollWeekStart(today())}
+function currentPayEnd(){return $('payPeriodEnd').value||addDays(currentPayStart(),6)}
+function staffWeekStats(st,s,e){let normal=0,ot=0;for(let d=s;d<=e;d=addDays(d,1)){let x=parseAttendanceCode(getAttendanceCode(st.id,d),d);normal+=x.normal;ot+=x.ot}return {normal,ot,gross:(normal+ot)*(num(st.rate)/6)}}
+function weekAdjustment(sid,s,e){return db.weekAdjustments.find(x=>x.staffId===sid&&x.start===s&&x.end===e)||{advance:0,returned:0}}
+function weeklyCashDue(st,s,e){let x=staffWeekStats(st,s,e),a=weekAdjustment(st.id,s,e);return Math.max(0,x.gross+num(a.advance)-num(a.returned))}
+function updateAttendanceCode(sid,date,val){let code=String(val||'').toUpperCase().replace(/[^DN0-9]/g,'');db.attendance=db.attendance.filter(a=>!(a.staffId===sid&&a.date===date));if(code)db.attendance.push({id:uid(),staffId:sid,date,type:'code',code});persistCurrentDb();renderWeeklyPaySummary(currentPayStart(),currentPayEnd())}
+function setWeekAdjustment(sid,field,val){let s=currentPayStart(),e=currentPayEnd(),r=db.weekAdjustments.find(x=>x.staffId===sid&&x.start===s&&x.end===e);if(!r){r={id:uid(),staffId:sid,start:s,end:e,advance:0,returned:0};db.weekAdjustments.push(r)}r[field]=Math.max(0,num(val));persistCurrentDb();renderWeeklyPaySummary(s,e)}
+function renderAttendanceSheet(){
+  let m=$('attendanceMonth').value||monthNow(),[y,mo]=m.split('-').map(Number),days=new Date(y,mo,0).getDate(),dates=Array.from({length:days},(_,i)=>`${m}-${String(i+1).padStart(2,'0')}`);
+  $('attendanceSheet').innerHTML=db.staff.length?`<div class="tablewrap attendance-wrap"><table><thead><tr><th>Staff</th>${dates.map(d=>`<th>${Number(d.slice(-2))}</th>`).join('')}</tr></thead><tbody>${db.staff.map(st=>`<tr><td><strong>${esc(st.name)}</strong></td>${dates.map(d=>`<td><input class="attendance-code" value="${esc(getAttendanceCode(st.id,d))}" placeholder="—" maxlength="6" onchange="updateAttendanceCode('${st.id}','${d}',this.value)"></td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<div class="empty">Add staff to start.</div>';
+  renderWeeklyPaySummary(currentPayStart(),currentPayEnd());
+}
+function renderWeeklyPaySummary(s,e){
+  $('weeklyPaySummary').innerHTML=table(['Staff','Shifts','OT','Wages','Advance','Returned','Net'],db.staff.map(st=>{let x=staffWeekStats(st,s,e),a=weekAdjustment(st.id,s,e);return `<tr><td><strong>${esc(st.name)}</strong></td><td>${x.normal}</td><td>${x.ot}</td><td>${money(x.gross)}</td><td><input class="inlineInput" type="number" min="0" value="${num(a.advance)}" style="width:90px" onchange="setWeekAdjustment('${st.id}','advance',this.value)"></td><td><input class="inlineInput" type="number" min="0" value="${num(a.returned)}" style="width:90px" onchange="setWeekAdjustment('${st.id}','returned',this.value)"></td><td><strong>${money(weeklyCashDue(st,s,e))}</strong></td></tr>`}),'Add staff.');
+  $('staffDueList').innerHTML=table(['Staff','Past due','Advance','Returned','Current due'],db.staff.map(st=>{let past=total(db.payroll.filter(p=>p.staffId===st.id&&p.weekStart<s),p=>num(p.extraPaid||0)-num(p.returned||0)),a=weekAdjustment(st.id,s,e);return `<tr><td>${esc(st.name)}</td><td>${money(past)}</td><td>${money(a.advance)}</td><td>${money(a.returned)}</td><td><strong>${money(Math.max(0,past+num(a.advance)-num(a.returned)))}</strong></td></tr>`}),'No dues.');
+}
+function confirmWeeklyPayroll(){
+  let s=currentPayStart(),e=currentPayEnd(),m=$('payAssignedMonth').value||e.slice(0,7);
+  db.staff.forEach(st=>{let x=staffWeekStats(st,s,e),a=weekAdjustment(st.id,s,e),net=weeklyCashDue(st,s,e),rec=db.payroll.find(p=>p.staffId===st.id&&p.weekStart===s&&p.weekEnd===e);if(rec)Object.assign(rec,{gross:x.gross,extraPaid:num(a.advance),returned:num(a.returned),net,month:m,date:e});else db.payroll.push({id:uid(),staffId:st.id,weekStart:s,weekEnd:e,gross:x.gross,extraPaid:num(a.advance),returned:num(a.returned),net,month:m,date:e})});
+  save();toast('Payroll saved.');
+}
+function renderStaff(){$('staffList').innerHTML=db.staff.map(s=>`<button class="clientitem" onclick="editStaff('${s.id}')"><strong>${esc(s.name)}</strong><small>${money(s.rate)} / 6 shifts</small></button>`).join('')||'<div class="empty">No staff.</div>';renderAttendanceSheet();renderPayrollHistory()}
+function renderPayrollHistory(){$('payrollHistory').innerHTML=table(['Staff','Period','Gross','Net','Month',''],db.payroll.slice().sort((a,b)=>b.weekStart.localeCompare(a.weekStart)).map(p=>`<tr><td>${esc(db.staff.find(s=>s.id===p.staffId)?.name||'Deleted')}</td><td>${fmtDate(p.weekStart)}–${fmtDate(p.weekEnd)}</td><td>${money(p.gross)}</td><td><strong>${money(p.net)}</strong></td><td>${p.month}</td><td><button class="btn danger small" onclick="deleteRecord('payroll','${p.id}')">Delete</button></td></tr>`),'No saved payroll.')}
+
+/* Job-Work Costing (NO raw material cost) */
+function renderCosting(){
+  let m=$('costMonth').value||$('globalMonth').value||monthNow();$('costMonth').value=m;
+  let prod=db.production.filter(p=>monthFilter(p.date,m)),bags=total(prod,p=>p.qty),rev=total(dailyBillRows(m),x=>x.bill);
+  let payroll=total(db.payroll.filter(x=>(x.month||String(x.date||x.weekEnd).slice(0,7))===m),x=>x.net);
+  let weekly=total(db.expenses.filter(x=>(x.expenseType||'weekly')==='weekly'&&(x.month||String(x.date).slice(0,7))===m),x=>x.amount);
+  let monthly=total(db.expenses.filter(x=>x.expenseType==='monthly'&&(x.month||String(x.date).slice(0,7))===m),x=>x.amount);
+  let totalCost=payroll+weekly+monthly,cpb=bags?totalCost/bags:0,profit=rev-totalCost,ppb=bags?profit/bags:0,margin=rev?(profit/rev*100):0;
+  $('costStats').innerHTML=stat('Revenue',money(rev),`${bags.toLocaleString()} bags`)+stat('Total Operating Cost',money(totalCost),'Payroll + Weekly + Monthly')+stat('Cost per Bag',money(cpb))+stat('Net Operating Profit',money(profit),`${margin.toFixed(1)}% margin`);
+  $('costUnitStats').innerHTML=stat('Profit per Bag',money(ppb))+stat('Avg Rate / Bag',money(bags?rev/bags:0));
+  $('costBreakdown').innerHTML=table(['Component','Amount','Per bag','Share'],[
+    `<tr><td>Staff payroll</td><td>${money(payroll)}</td><td>${money(bags?payroll/bags:0)}</td><td>${totalCost?(payroll/totalCost*100).toFixed(1):0}%</td></tr>`,
+    `<tr><td>Weekly expenses</td><td>${money(weekly)}</td><td>${money(bags?weekly/bags:0)}</td><td>${totalCost?(weekly/totalCost*100).toFixed(1):0}%</td></tr>`,
+    `<tr><td>Monthly expenses</td><td>${money(monthly)}</td><td>${money(bags?monthly/bags:0)}</td><td>${totalCost?(monthly/totalCost*100).toFixed(1):0}%</td></tr>`,
+    `<tr><td><strong>Total Operating Cost</strong></td><td><strong>${money(totalCost)}</strong></td><td><strong>${money(cpb)}</strong></td><td><strong>100%</strong></td></tr>`
+  ]);
+  $('costMixChart').innerHTML=buildDonutSVG([{label:'Payroll',value:payroll,display:money(payroll),color:'var(--brand)'},{label:'Weekly exp',value:weekly,display:money(weekly),color:'var(--amber)'},{label:'Monthly exp',value:monthly,display:money(monthly),color:'var(--slate-bar)'}],'COST',money(totalCost));
+  let rows=db.clients.map(c=>{let q=total(prod.filter(p=>p.clientId===c.id),p=>p.qty);if(!q)return null;let r=total(dailyBillRows(m).filter(x=>x.clientId===c.id),x=>x.bill),sh=bags?q/bags:0,cost=sh*totalCost;return {name:c.name,qty:q,rev:r,lab:sh*payroll,ov:sh*(weekly+monthly),cost,profit:r-cost}}).filter(Boolean);
+  $('costClientTable').innerHTML=table(['Client','Bags','Revenue','Labour','Overhead','Cost','Profit'],rows.map(r=>`<tr><td><strong>${esc(r.name)}</strong></td><td>${r.qty}</td><td>${money(r.rev)}</td><td>${money(r.lab)}</td><td>${money(r.ov)}</td><td>${money(r.cost)}</td><td class="${r.profit<0?'stockbad':'stockgood'}"><strong>${money(r.profit)}</strong></td></tr>`),'No production.');
+  $('costProfitChart').innerHTML=rows.length?buildBarSVG(rows.map(r=>({label:r.name.split(' ')[0],value:r.profit,color:r.profit>=0?'var(--green)':'var(--red)',tip:`${r.name}: ${money(r.profit)}`}))):'<div class="empty">No data.</div>';
+}
+
+/* Intelligence & Reports */
+function renderIntelligence(){
+  let m=$('intelMonth').value||$('globalMonth').value||monthNow();$('intelMonth').value=m;
+  let [yy,mm]=m.split('-').map(Number),dim=new Date(yy,mm,0).getDate(),recs=db.production.filter(p=>monthFilter(p.date,m)),daily=new Map();
+  recs.forEach(p=>{let x=daily.get(p.date)||{date:p.date,day:0,night:0,total:0};if(p.shift==='Night')x.night+=num(p.qty);else x.day+=num(p.qty);x.total+=num(p.qty);daily.set(p.date,x)});
+  let list=[...daily.values()].sort((a,b)=>a.date.localeCompare(b.date)),bags=total(recs,p=>p.qty);
+  $('intelStats').innerHTML=stat('Total output',bags.toLocaleString()+' bags')+stat('Daily avg',(list.length?bags/list.length:0).toFixed(1))+stat('Active days',`${list.length}/${dim}`)+stat('Peak day',list.length?Math.max(...list.map(x=>x.total)):0);
+  $('intelDailyTrend').innerHTML=buildBarSVG(list.map(d=>({label:d.date.slice(-2),value:d.total,tip:`${fmtDate(d.date)}: ${d.total} bags`})));
+  $('intelShift').innerHTML=buildShiftDonutSVG(total(recs.filter(p=>p.shift!=='Night'),p=>p.qty),total(recs.filter(p=>p.shift==='Night'),p=>p.qty));
+  $('intelWeeks').innerHTML=buildBarSVG(Array.from({length:Math.ceil(dim/7)},(_,i)=>{let s=i*7+1,e=Math.min(dim,s+6);return {label:`${s}-${e}`,value:total(list.filter(x=>{let d=Number(x.date.slice(-2));return d>=s&&d<=e}),x=>x.total)}}),'var(--green)');
+  let clients=db.clients.map(c=>({name:c.name,qty:total(recs.filter(p=>p.clientId===c.id),p=>p.qty)})).filter(x=>x.qty).sort((a,b)=>b.qty-a.qty),maxC=Math.max(1,...clients.map(x=>x.qty));
+  $('intelClients').innerHTML=clients.length?clients.map(r=>`<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;margin-bottom:4px"><strong>${esc(r.name)}</strong><span>${r.qty} bags</span></div><div class="bar"><span style="width:${r.qty/maxC*100}%"></span></div></div>`).join(''):'<div class="empty">No production.</div>';
+  $('intelDailyTable').innerHTML=table(['Date','Day','Night','Total'],list.map(d=>`<tr><td>${fmtDate(d.date)}</td><td>${d.day}</td><td>${d.night}</td><td><strong>${d.total}</strong></td></tr>`),'No entries.');
+}
+function renderReports(){
+  let m=$('reportMonth')?.value||$('globalMonth').value||monthNow();if($('reportMonth'))$('reportMonth').value=m;
+  $('reportStats').innerHTML=stat('Bags produced',total(db.production.filter(p=>monthFilter(p.date,m)),p=>p.qty).toLocaleString())+stat('Bills',money(total(db.clients,c=>billFor(c,m))))+stat('Client dues',money(total(db.clients,c=>lifetimeDue(c))))+stat('Active raw',total(db.rawOrders.filter(o=>!o.closed),o=>num(o.receivedKg)).toLocaleString()+' kg');
+  $('reportClients').innerHTML=table(['Client','Bags'],db.clients.map(c=>({n:c.name,q:total(clientProd(c,m),p=>p.qty)})).filter(x=>x.q).map(x=>`<tr><td>${esc(x.n)}</td><td><strong>${x.q}</strong></td></tr>`),'No production.');
+  $('reportStock').innerHTML=table(['Client','Stock'],db.clients.map(c=>({n:c.name,s:clientBagStock(c.id)})).filter(x=>x.s!==0).map(x=>`<tr><td>${esc(x.n)}</td><td><strong>${x.s}</strong></td></tr>`),'No stock.');
+}
+
+function deleteRecord(type,id){if(!confirm('Delete this record?'))return;db[type]=db[type].filter(x=>x.id!==id);save();toast('Deleted.')}
+function modal(title,body){$('modalTitle').textContent=title;$('modalBody').innerHTML=body;$('modalBack').classList.add('show')}
+function closeModal(){$('modalBack').classList.remove('show')}
+$('modalBack').addEventListener('click',e=>{if(e.target===$('modalBack'))closeModal()});
+
+/* Event Wiring (Safely Guarded) */
+$('factorySelect')?.addEventListener('change',e=>switchFactoryProfile(e.target.value));
+$('prodMonth')?.addEventListener('change',renderProduction);
+$('billMonth')?.addEventListener('change',renderMonthly);
+$('billSearch')?.addEventListener('input',renderMonthly);
+$('clientSearch')?.addEventListener('input',renderClients);
+$('costMonth')?.addEventListener('change',renderCosting);
+$('intelMonth')?.addEventListener('change',renderIntelligence);
+$('reportMonth')?.addEventListener('change',renderReports);
+$('expenseWeekSelect')?.addEventListener('change',renderExpenses);
+$('expenseMonthSelect')?.addEventListener('change',renderExpenses);
+$('attendanceMonth')?.addEventListener('change',renderAttendanceSheet);
+['payPeriodStart','payPeriodEnd','payAssignedMonth'].forEach(id=>$(id)?.addEventListener('change',()=>renderWeeklyPaySummary(currentPayStart(),currentPayEnd())));
+$('expType')?.addEventListener('change',()=>{let w=$('expType')?.value==='weekly';if($('expenseWeekFields'))$('expenseWeekFields').style.display=w?'flex':'none';if($('expenseWeekEndField'))$('expenseWeekEndField').style.display=w?'flex':'none'});
+
+$('rawReceiveForm')?.addEventListener('submit',e=>{
+  e.preventDefault();let date=$('rawDate').value,clientId=$('rawClient').value,kg=num($('rawKg').value),note=($('rawNote').value||'').trim();
+  if(!clientId||kg<=0)return toast('Enter valid details.');
+  let order=db.rawOrders.find(x=>x.clientId===clientId&&!x.closed);
+  if(!order){let prior=db.production.filter(p=>p.clientId===clientId&&p.date<=date);order={id:uid(),clientId,receivedKg:0,baselineProductionOrder:Math.max(0,...prior.map(p=>num(p.order))),createdAt:date,receipts:[],closed:false};db.rawOrders.push(order)}
+  order.receivedKg=num(order.receivedKg)+kg;order.receipts.push({id:uid(),date,kg,note});
+  $('rawKg').value='';$('rawNote').value='';save();toast('Raw material added.');
+});
+$('deliveryForm')?.addEventListener('submit',e=>{
+  e.preventDefault();let d={id:uid(),date:$('deliveryDate').value,clientId:$('deliveryClient').value,qty:num($('deliveryBags').value)};
+  let stock=clientBagStock(d.clientId);if(d.qty>stock&&!confirm(`Only ${stock} bags in stock. Record anyway?`))return;
+  db.deliveries.push(d);$('deliveryBags').value='';save();toast('Delivery recorded.');
+});
+$('expenseForm')?.addEventListener('submit',e=>{
+  e.preventDefault();let type=$('expType').value,date=$('expDate').value;
+  let rec={id:uid(),date,month:$('expAssignedMonth').value||date.slice(0,7),expenseType:type,amount:num($('expAmount').value),note:$('expNote').value.trim(),source:'manual'};
+  if(type==='weekly'){rec.weekStart=$('expWeekStart').value;rec.weekEnd=$('expWeekEnd').value}
+  db.expenses.push(rec);$('expAmount').value='';$('expNote').value='';save();toast('Expense added.');
+});
+
+/* Init */
+['globalMonth','prodMonth','billMonth','intelMonth','costMonth','reportMonth','expAssignedMonth','attendanceMonth','payAssignedMonth'].forEach(id=>{if($(id))$(id).value=monthNow()});
+['prodDate','expDate','rawDate','deliveryDate'].forEach(id=>{if($(id))$(id).value=today()});
+$('expWeekStart').value=payrollWeekStart(today());$('expWeekEnd').value=addDays(payrollWeekStart(today()),6);
+$('payPeriodStart').value=payrollWeekStart(today());$('payPeriodEnd').value=addDays(payrollWeekStart(today()),6);
+function updateHomeClock(){if($('homeClock'))$('homeClock').textContent=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
+/* Block zooming on mobile and desktop */
+document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
+document.addEventListener('gesturechange',e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+document.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)e.preventDefault()},{passive:false});
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&['+','-','=','0'].includes(e.key))e.preventDefault();
+});
+applyAppSettings();updateHomeClock();setInterval(updateHomeClock,1000);
+renderAll();fillSettingsPage();
+</script>
+</body>
+</html>
