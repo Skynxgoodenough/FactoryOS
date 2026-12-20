@@ -557,13 +557,14 @@ tr:last-child td{border-bottom:0}
   <!-- MONTHLY BILLS -->
   <section class="page" id="orders">
     <div class="heading">
-      <div><h2>Monthly bills</h2><p>Daily client bill register with inline rate overrides.</p></div>
+      <div><h2>Monthly bills</h2><p>Bills are numbered in the order they started. A bill ends when another client's production starts, after the idle days set below, or when the month changes.</p></div>
       <button class="btn small" onclick="printMonthly()">Print summary</button>
     </div>
     <div class="panel">
       <div class="panelhead">
         <input id="billSearch" class="monthpick" placeholder="Filter by client…" style="min-width:190px">
         <input type="month" id="billMonth" class="monthpick">
+        <label class="mini" style="display:flex;align-items:center;gap:6px">Break after <input id="billGap" type="number" min="0" max="30" class="monthpick" style="width:64px"> idle days</label>
       </div>
       <div id="monthlyTable"></div>
     </div>
@@ -585,25 +586,20 @@ tr:last-child td{border-bottom:0}
 
   <!-- EXPENSES -->
   <section class="page" id="expenses">
-    <div class="heading"><div><h2>Expenses</h2><p>Track weekly and monthly operating expenses.</p></div></div>
+    <div class="heading"><div><h2>Expenses</h2><p>Track expenses by month, and filter by week 1–5 of the month.</p></div></div>
     <div class="panel">
       <div class="panelhead"><h3>Add expense</h3></div>
       <form id="expenseForm" class="formgrid">
-        <div class="field"><label>Expense type</label><select id="expType"><option value="weekly">Weekly expense</option><option value="monthly">Monthly expense</option></select></div>
+        <div class="field"><label>Category</label><select id="expCat"></select></div>
         <div class="field"><label>Date</label><input type="date" id="expDate" required></div>
         <div class="field"><label>Amount</label><input type="number" id="expAmount" min=".01" step=".01" required></div>
         <div class="field"><label>Details</label><input id="expNote" placeholder="Electricity, transport, repair…"></div>
-        <div class="field" id="expenseWeekFields"><label>Week start</label><input type="date" id="expWeekStart"></div>
-        <div class="field" id="expenseWeekEndField"><label>Week end</label><input type="date" id="expWeekEnd"></div>
         <div class="field"><label>Count in month</label><input type="month" id="expAssignedMonth"></div>
         <div class="actions" style="grid-column:1/-1"><button class="btn">Add expense</button></div>
       </form>
     </div>
     <div class="grid" id="expenseStats"></div>
-    <div class="two">
-      <div class="panel"><div class="panelhead"><h3>Weekly expenses</h3><select id="expenseWeekSelect" class="monthpick"></select></div><div id="weeklyExpenses"></div></div>
-      <div class="panel"><div class="panelhead"><h3>Monthly expenses</h3><select id="expenseMonthSelect" class="monthpick"></select></div><div id="monthlyExpenses"></div></div>
-    </div>
+    <div class="panel"><div class="panelhead"><h3>Expense list</h3><div class="actions"><select id="expenseMonthSelect" class="monthpick"></select><select id="expenseWeekSelect" class="monthpick"></select><button class="btn ghost small" onclick="editWeeks()">Edit weeks</button><button class="btn ghost small" onclick="manageCategories()">Categories</button></div></div><div id="expenseSummary"></div></div>
   </section>
 
   <!-- STAFF & PAYROLL -->
@@ -620,17 +616,17 @@ tr:last-child td{border-bottom:0}
       <div id="attendanceSheet"></div>
     </div>
     <div class="panel">
-      <div class="panelhead"><h3>Payment calculation</h3><button class="btn" onclick="confirmWeeklyPayroll()">Save payment</button></div>
+      <div class="panelhead"><h3>Payment calculation</h3><button class="btn" id="savePayBtn" onclick="confirmWeeklyPayroll()">Save payment</button></div>
       <div class="formgrid" style="margin-bottom:14px">
         <div class="field"><label>Period start</label><input type="date" id="payPeriodStart"></div>
         <div class="field"><label>Period end</label><input type="date" id="payPeriodEnd"></div>
         <div class="field"><label>Count in month</label><input type="month" id="payAssignedMonth"></div>
       </div>
-      <div id="weeklyPaySummary"></div>
+      <div id="payTotalBar"></div><div id="weeklyPaySummary"></div>
     </div>
     <div class="panel"><div class="panelhead"><h3>Staff advance due</h3></div><div id="staffDueList"></div></div>
     <div class="panel"><div class="panelhead"><h3>Staff list</h3></div><div class="clientlist" id="staffList"></div></div>
-    <div class="panel"><div class="panelhead"><h3>Past payment log</h3></div><div id="payrollHistory"></div></div>
+    <div class="panel"><div class="panelhead"><h3>Past payment log</h3><select id="payLogWeek" class="monthpick" onchange="renderPayrollHistory()"></select></div><div id="payrollHistory"></div></div>
   </section>
 
   <!-- JOB-WORK COSTING (NO RAW MATERIAL COST) -->
@@ -1149,9 +1145,10 @@ function exportExcelBackup(){
     weekEnd: e.weekEnd || '',
     amount: num(e.amount),
     note: e.note || '',
-    source: e.source || 'manual'
+    source: e.source || 'manual',
+    category: e.category || ''
   }));
-  XLSX.utils.book_append_sheet(wb, makeSheet(expRows, [22, 13, 10, 14, 13, 13, 12, 28, 12]), 'Expenses');
+  XLSX.utils.book_append_sheet(wb, makeSheet(expRows, [22, 13, 10, 14, 13, 13, 12, 28, 12, 16]), 'Expenses');
 
   // 8. Staff
   const staffRows = db.staff.map(s => ({
@@ -1196,9 +1193,11 @@ function exportExcelBackup(){
     returned: num(p.returned),
     net: num(p.net),
     month: p.month || '',
-    date: p.date || ''
+    date: p.date || '',
+    shifts: p.normal ?? '',
+    overtime: p.ot ?? ''
   }));
-  XLSX.utils.book_append_sheet(wb, makeSheet(payrollRows, [22, 22, 22, 13, 13, 12, 12, 12, 12, 10, 13]), 'Payroll');
+  XLSX.utils.book_append_sheet(wb, makeSheet(payrollRows, [22, 22, 22, 13, 13, 12, 12, 12, 12, 10, 13, 10, 10]), 'Payroll');
 
   // 12. Payments
   const payRows = db.payments.map(p => ({
@@ -1218,6 +1217,13 @@ function exportExcelBackup(){
     rate: num(rate)
   }));
   XLSX.utils.book_append_sheet(wb, makeSheet(overrideRows, [36, 12]), 'BillRateOverrides');
+
+  // 14. Settings (expense categories, custom weeks, bill idle-days)
+  XLSX.utils.book_append_sheet(wb, makeSheet([
+    {key:'billGapDays', value: String(gapDays())},
+    {key:'expenseCategories', value: JSON.stringify(expCats())},
+    {key:'expenseWeekDefs', value: JSON.stringify(db.expenseWeekDefs || {})}
+  ], [22, 80]), 'Settings');
 
   const filename = `FactoryOS-Backup-${today()}.xlsx`;
   const b64 = XLSX.write(wb, {bookType:'xlsx', type:'base64'});
@@ -1287,7 +1293,8 @@ function importExcelBackup(event){
         weekEnd: String(r.weekEnd || ''),
         amount: num(r.amount),
         note: String(r.note || ''),
-        source: String(r.source || 'manual')
+        source: String(r.source || 'manual'),
+        ...(r.category ? {category: String(r.category)} : {})
       }));
 
       restored.payments = sheetToArray(wb, 'Payments').map(r => ({
@@ -1324,7 +1331,8 @@ function importExcelBackup(event){
         returned: num(r.returned),
         net: num(r.net),
         month: String(r.month || ''),
-        date: String(r.date || '')
+        date: String(r.date || ''),
+        ...(r.shifts !== '' && r.shifts !== undefined ? {normal: num(r.shifts), ot: num(r.overtime)} : {})
       }));
 
       restored.rawOrders = sheetToArray(wb, 'RawOrders').map(r => ({
@@ -1366,6 +1374,14 @@ function importExcelBackup(event){
       });
       restored.billRateOverrides = overrides;
 
+      sheetToArray(wb, 'Settings').forEach(r => {
+        try{
+          if(r.key === 'billGapDays') restored.billGapDays = num(r.value);
+          if(r.key === 'expenseCategories'){const c = JSON.parse(r.value); if(Array.isArray(c) && c.length) restored.expenseCategories = c.map(String);}
+          if(r.key === 'expenseWeekDefs'){const w = JSON.parse(r.value); if(w && typeof w === 'object') restored.expenseWeekDefs = w;}
+        }catch(e){}
+      });
+
       const curName = factoryProfiles.find(p => p.id === activeFactoryId)?.name || 'current factory';
       if(!confirm(`Restore Excel backup into "${curName}"? This will replace all existing data in this factory profile.`)) return;
 
@@ -1406,21 +1422,37 @@ function setDashboardMonthToday(){changeDashboardMonth(monthNow())}
 /* Core Calculations */
 function clientName(id){return db.clients.find(c=>c.id===id)?.name||'Deleted client'}
 function clientProd(c,m){return db.production.filter(p=>p.clientId===c.id&&monthFilter(p.date,m))}
-function dailyBillRows(m){
-  let map=new Map();
-  db.production.filter(p=>!m||monthFilter(p.date,m)).forEach(p=>{
-    let k=p.date+'|'+p.clientId;
-    if(!map.has(k))map.set(k,{date:p.date,clientId:p.clientId,qty:0,rate:num(p.rateSnapshot??db.clients.find(c=>c.id===p.clientId)?.rate)});
-    map.get(k).qty+=num(p.qty);
+/* A "run" = one client's consecutive production; it ends only when another client's bags are produced */
+function gapDays(){return db.billGapDays===undefined?3:num(db.billGapDays)}
+function idleDays(a,b){return Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5)-1}
+function billRuns(){
+  let gap=gapDays();
+  let ps=db.production.slice().sort((a,b)=>a.date.localeCompare(b.date)||((a.shift==='Night')-(b.shift==='Night'))||num(a.order)-num(b.order));
+  let slots=[],last=null;
+  ps.forEach(p=>{let k=p.date+'|'+(p.shift==='Night'?1:0);if(!last||last.k!==k){last={k,items:[]};slots.push(last)}last.items.push(p)});
+  let open=new Map(),runs=[];
+  slots.forEach(s=>{
+    let d=s.items[0].date;[...open.entries()].forEach(([cid,r])=>{if(d.slice(0,7)!==r.to.slice(0,7)||(gap>0&&idleDays(r.to,d)>=gap)){r.closed=true;open.delete(cid)}});
+    let ids=new Set(s.items.map(p=>p.clientId));
+    [...open.keys()].forEach(cid=>{if(!ids.has(cid)){open.get(cid).closed=true;open.delete(cid)}});
+    s.items.forEach(p=>{let r=open.get(p.clientId);if(!r){r={clientId:p.clientId,from:p.date,to:p.date,items:[],closed:false};open.set(p.clientId,r);runs.push(r)}r.to=p.date;r.items.push(p)});
   });
-  return [...map.values()].map(x=>{let key=x.date+'|'+x.clientId,rate=num(db.billRateOverrides?.[key]??x.rate);return {...x,key,rate,bill:x.qty*rate}}).sort((a,b)=>a.date.localeCompare(b.date)||clientName(a.clientId).localeCompare(clientName(b.clientId)));
+  let t=today();open.forEach(r=>{if(t.slice(0,7)!==r.to.slice(0,7)||(gap>0&&idleDays(r.to,t)>=gap))r.closed=true});
+  return runs;
+}
+function dailyBillRows(m){
+  return billRuns().map(r=>{
+    let key='B|'+r.items[0].id,cl=db.clients.find(c=>c.id===r.clientId),ov=db.billRateOverrides?.[key]??db.billRateOverrides?.['B|'+r.clientId+'|'+r.from],qty=total(r.items,p=>p.qty),amt=0;
+    r.items.forEach(p=>{amt+=num(p.qty)*num(ov??db.billRateOverrides?.[p.date+'|'+p.clientId]??p.rateSnapshot??cl?.rate)});
+    return {date:r.to,from:r.from,to:r.to,clientId:r.clientId,qty,rate:qty?amt/qty:num(ov??cl?.rate),key,bill:amt,running:!r.closed,sk:r.from+(r.items[0].shift==='Night'?'1':'0'),ord:num(r.items[0].order),hasOv:ov!==undefined,days:new Set(r.items.map(p=>p.date)).size,items:r.items};
+  }).filter(x=>!m||monthFilter(x.date,m)).sort((a,b)=>a.sk.localeCompare(b.sk)||a.ord-b.ord).map((x,i)=>({...x,no:i+1}));
 }
 function billFor(c,m){return total(dailyBillRows(m).filter(r=>r.clientId===c.id),r=>r.bill)}
 function billPaid(c,m){return total(db.payments.filter(p=>p.clientId===c.id&&(!m||p.month===m)),p=>p.amount)}
 function clientLedger(c){
   let tx=[{date:c.openingDueDate||'2000-01-01',kind:'Opening due',amount:num(c.openingDue)}];
-  dailyBillRows('').filter(x=>x.clientId===c.id).forEach(x=>tx.push({date:x.date,kind:`Bill · ${x.qty} bags × ${money(x.rate)}`,amount:x.bill}));
-  db.payments.filter(p=>p.clientId===c.id).forEach(p=>tx.push({date:p.date,kind:'Payment received'+(p.note?' · '+p.note:''),amount:-num(p.amount)}));
+  dailyBillRows('').filter(x=>x.clientId===c.id).forEach(x=>tx.push({date:x.date,kind:`Bill · ${x.qty} bags × ${money(x.rate)}${x.from!==x.to?' · '+fmtDayMonth(x.from)+'–'+fmtDayMonth(x.to):''}${x.running?' · running':''}`,amount:x.bill}));
+  db.payments.filter(p=>p.clientId===c.id).forEach(p=>tx.push({pid:p.id,date:p.date,kind:'Payment received'+(p.note?' · '+p.note:''),amount:-num(p.amount)}));
   tx.sort((a,b)=>a.date.localeCompare(b.date)||((a.kind==='Opening due'?0:a.amount<0?2:1)-(b.kind==='Opening due'?0:b.amount<0?2:1)));
   let bal=0;return tx.map(t=>(bal+=t.amount,{...t,balance:bal}));
 }
@@ -1559,7 +1591,7 @@ function editProductionEntry(id){
   </form>`);
   $('epForm').onsubmit=e=>{
     e.preventDefault();
-    Object.assign(p,{date:$('epDate').value,shift:$('epShift').value,clientId:$('epClient').value,qty:Math.max(1,num($('epQty').value))});
+    let newC=$('epClient').value;if(newC!==p.clientId)p.rateSnapshot=num(db.clients.find(c=>c.id===newC)?.rate);Object.assign(p,{date:$('epDate').value,shift:$('epShift').value,clientId:newC,qty:Math.max(1,num($('epQty').value))});
     closeModal();save();toast('Production updated.');
   };
 }
@@ -1715,11 +1747,12 @@ function editDailyBillRate(key,rate){
 }
 function renderMonthly(){
   let m=$('billMonth').value||monthNow(),q=($('billSearch')?.value||'').toLowerCase().trim(),rows=dailyBillRows(m).filter(x=>!q||clientName(x.clientId).toLowerCase().includes(q));
-  $('monthlyTable').innerHTML=table(['Date','Client','Bags','Rate','Total'],rows.map(x=>`<tr><td>${fmtDate(x.date)}</td><td><strong>${esc(clientName(x.clientId))}</strong></td><td>${x.qty}</td><td>${money(x.rate)} <button class="btn ghost small" onclick="editDailyBillRate('${x.key}',${x.rate})">Edit</button></td><td><strong>${money(x.bill)}</strong></td></tr>`))+(rows.length?`<div class="panelhead" style="margin-top:12px"><strong>Total (${rows.length} rows)</strong><strong style="font-size:18px">${money(total(rows,x=>x.bill))}</strong></div>`:'');
+  if($('billGap')&&document.activeElement!==$('billGap'))$('billGap').value=gapDays();
+  $('monthlyTable').innerHTML=table(['Client / period','Bags','Rate','Total'],rows.map(x=>`<tr><td style="white-space:normal"><strong>#${x.no} ${esc(clientName(x.clientId))}</strong>${x.running?' <span class="mini" style="color:var(--amber);font-weight:800">● Running</span>':''}<div class="mini">${fmtDayMonth(x.from)}${x.from!==x.to?' – '+fmtDayMonth(x.to):''} · ${x.days} day${x.days>1?'s':''}</div><div class="mini">${x.items.map(p=>fmtDayMonth(p.date)+' '+(p.shift==='Night'?'N':'D')+' '+p.qty).join(' · ')}</div></td><td>${x.qty}</td><td>${money(x.rate)}${x.hasOv?'*':''} <button class="btn ghost small" onclick="editDailyBillRate('${x.key}',${Number(x.rate.toFixed(2))})">Edit</button></td><td><strong>${money(x.bill)}</strong></td></tr>`))+(rows.length?`<div class="panelhead" style="margin-top:12px"><strong>Total (${rows.length} bills)</strong><strong style="font-size:18px">${money(total(rows,x=>x.bill))}</strong></div>`:'');
 }
 function printMonthly(){
   let m=$('billMonth').value||monthNow(),rows=dailyBillRows(m),fname=factoryProfiles.find(p=>p.id===activeFactoryId)?.name||'FactoryOS';
-  const body=`<h2>${esc(fname)} — Bills (${m})</h2><table><tr><th>Date</th><th>Client</th><th>Bags</th><th>Rate</th><th>Total</th></tr>${rows.map(x=>`<tr><td>${fmtDate(x.date)}</td><td>${esc(clientName(x.clientId))}</td><td>${x.qty}</td><td>${money(x.rate)}</td><td>${money(x.bill)}</td></tr>`).join('')}</table><h3>Total: ${money(total(rows,x=>x.bill))}</h3>`;
+  const body=`<h2>${esc(fname)} — Bills (${m})</h2><table><tr><th>Period</th><th>Client</th><th>Bags</th><th>Rate</th><th>Total</th></tr>${rows.map(x=>`<tr><td>${fmtDayMonth(x.from)}${x.from!==x.to?' – '+fmtDayMonth(x.to):''}</td><td>${esc(clientName(x.clientId))}</td><td>${x.qty}</td><td>${money(x.rate)}</td><td>${money(x.bill)}</td></tr>`).join('')}</table><h3>Total: ${money(total(rows,x=>x.bill))}</h3>`;
   const css='body{font:14px Arial;padding:28px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #cbd5e1;padding:8px;text-align:left}';
   if(isNative()){
     const html=`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bills ${m}</title><style>${css}</style></head><body>${body}</body></html>`;
@@ -1751,7 +1784,7 @@ function openClientDetail(id){selectedClient=id;renderClientDetail(id);$('client
 function renderClientDetail(id){
   let c=db.clients.find(x=>x.id===id);if(!c)return;let m=$('globalMonth').value||monthNow(),ledger=clientLedger(c);
   $('clientDetail').style.display='block';
-  $('clientDetail').innerHTML=`<button class="backlink" onclick="$('clientDetail').style.display='none';selectedClient=null">← Close ledger</button><div class="panelhead" style="margin-top:8px"><div><h3>${esc(c.name)}</h3><div class="mini">${esc(c.phone||'No phone')}</div></div><div class="actions"><button class="btn ghost small" onclick="copyClientBalance('${id}')">Copy balance</button><button class="btn secondary small" onclick="editClient('${id}')">Edit</button></div></div><div class="grid cols-3">${stat('Month bills',money(billFor(c,m)))}${stat('Month payments',money(billPaid(c,m)))}${stat('Total due',money(lifetimeDue(c)))}</div><div class="panelhead"><h3>Account ledger</h3><div class="actions"><button class="btn secondary small" onclick="setOpeningDue('${id}')">Opening due</button><button class="btn small" onclick="recordPayment('${id}','${m}')">＋ Payment</button></div></div>${table(['Date','Entry','Amount','Balance'],ledger.map(t=>`<tr><td>${fmtDate(t.date)}</td><td>${esc(t.kind)}</td><td class="${t.amount<0?'payment-red':''}">${t.amount<0?'−':''}${money(Math.abs(t.amount))}</td><td><strong>${money(t.balance)}</strong></td></tr>`))}`;
+  $('clientDetail').innerHTML=`<button class="backlink" onclick="$('clientDetail').style.display='none';selectedClient=null">← Close ledger</button><div class="panelhead" style="margin-top:8px"><div><h3>${esc(c.name)}</h3><div class="mini">${esc(c.phone||'No phone')}</div></div><div class="actions"><button class="btn ghost small" onclick="copyClientBalance('${id}')">Copy balance</button><button class="btn secondary small" onclick="editClient('${id}')">Edit</button></div></div><div class="grid cols-3">${stat('Month bills',money(billFor(c,m)))}${stat('Month payments',money(billPaid(c,m)))}${stat('Total due',money(lifetimeDue(c)))}</div><div class="panelhead"><h3>Account ledger</h3><div class="actions"><button class="btn secondary small" onclick="setOpeningDue('${id}')">Opening due</button><button class="btn small" onclick="recordPayment('${id}','${m}')">＋ Payment</button></div></div>${table(['Date','Entry','Amount','Balance',''],ledger.map(t=>`<tr><td>${fmtDate(t.date)}</td><td>${esc(t.kind)}</td><td class="${t.amount<0?'payment-red':''}">${t.amount<0?'−':''}${money(Math.abs(t.amount))}</td><td><strong>${money(t.balance)}</strong></td><td>${t.pid?`<button class="btn ghost small" onclick="editPayment('${id}','${t.pid}')">Edit</button>`:''}</td></tr>`))}`;
 }
 function editClient(id){
   let c=db.clients.find(x=>x.id===id);
@@ -1769,28 +1802,82 @@ function recordPayment(id,m){
   $('payForm').onsubmit=e=>{e.preventDefault();db.payments.push({id:uid(),clientId:id,date:$('payDate').value,month:$('payMonth').value,amount:num($('payAmt').value),note:$('payNote').value.trim()});closeModal();save();renderClientDetail(id)};
 }
 
+function editPayment(cid,pid){
+  let p=db.payments.find(x=>x.id===pid);if(!p)return;
+  modal('Edit payment',`<form id="epForm" class="formgrid"><div class="field"><label>Date</label><input type="date" id="epDate" value="${p.date}" required></div><div class="field"><label>Month</label><input type="month" id="epMonth" value="${p.month||String(p.date).slice(0,7)}" required></div><div class="field"><label>Amount</label><input type="number" id="epAmt" min=".01" step=".01" value="${num(p.amount)}" required></div><div class="field"><label>Note</label><input id="epNote" value="${esc(p.note||'')}"></div><div class="actions" style="grid-column:1/-1"><button class="btn">Update</button><button type="button" class="btn danger" onclick="if(confirm('Delete this payment?')){db.payments=db.payments.filter(x=>x.id!=='${pid}');closeModal();save();renderClientDetail('${cid}')}">Delete</button></div></form>`);
+  $('epForm').onsubmit=e=>{e.preventDefault();Object.assign(p,{date:$('epDate').value,month:$('epMonth').value,amount:num($('epAmt').value),note:$('epNote').value.trim()});closeModal();save();renderClientDetail(cid);toast('Payment updated.')};
+}
+
 /* Expenses */
 function payrollWeekStart(date){let d=new Date(date+'T00:00:00'),back=(d.getDay()+2)%7;d.setDate(d.getDate()-back);return dateKey(d)}
 function payrollWeekEnd(start){return addDays(start,6)}
 function expenseMonths(){let ms=new Set([monthNow(),$('globalMonth')?.value||monthNow()]);db.expenses.forEach(x=>ms.add(x.month||String(x.date).slice(0,7)));return [...ms].sort().reverse()}
 function expenseWeeks(){let ws=new Map();db.expenses.filter(x=>(x.expenseType||'weekly')==='weekly').forEach(x=>{let a=x.weekStart||payrollWeekStart(x.date),b=x.weekEnd||payrollWeekEnd(a);ws.set(a+'|'+b,{start:a,end:b})});return [...ws.values()].sort((a,b)=>b.start.localeCompare(a.start))}
+const DEF_CATS=['Rent','Electricity','Transport','Repair','Food','Other'];
+function expCats(){return(db.expenseCategories&&db.expenseCategories.length)?db.expenseCategories:DEF_CATS.slice()}
+function fillExpCat(){let s=$('expCat');if(!s)return;let old=s.value,c=expCats();s.innerHTML=c.map(x=>`<option>${esc(x)}</option>`).join('');s.value=c.includes(old)?old:(c.includes('Other')?'Other':c[0])}
+let catDraft=[];
+function catRead(){document.querySelectorAll('.catIn').forEach(i=>{catDraft[Number(i.dataset.i)].name=i.value.trim()})}
+function catRender(){modal('Expense categories',`${catDraft.map((c,i)=>`<div class="actions" style="margin-bottom:8px"><input class="catIn" data-i="${i}" value="${esc(c.name)}" style="flex:1"><button type="button" class="btn danger small" onclick="delCategory(${i})">Delete</button></div>`).join('')}<div class="actions" style="margin-top:10px"><input id="newCat" placeholder="New category" style="flex:1"><button type="button" class="btn secondary small" onclick="addCategory()">Add</button></div><div class="actions" style="margin-top:14px"><button type="button" class="btn" onclick="saveCategories()">Save</button></div>`)}
+function manageCategories(){catDraft=expCats().map(c=>({old:c,name:c}));catRender()}
+function addCategory(){catRead();let v=$('newCat').value.trim();if(v)catDraft.push({old:null,name:v});catRender()}
+function delCategory(i){catRead();catDraft.splice(i,1);catRender()}
+function saveCategories(){
+  catRead();let seen=new Set(),d=catDraft.filter(x=>x.name&&!seen.has(x.name.toLowerCase())&&seen.add(x.name.toLowerCase()));
+  if(!d.length)return toast('Keep at least one category.');
+  let names=d.map(x=>x.name),ren=new Map();d.forEach(x=>{if(x.old&&x.old!==x.name)ren.set(x.old,x.name)});
+  let gone=expCats().filter(o=>!d.some(x=>x.old===o)),fb=names.includes('Other')?'Other':names[0];
+  db.expenses.forEach(x=>{let c=x.category;if(!c)return;if(ren.has(c))x.category=ren.get(c);else if(gone.includes(c))x.category=fb});
+  db.expenseCategories=names;closeModal();save();toast('Categories saved.');
+}
+function editExpense(id){
+  let x=db.expenses.find(e=>e.id===id);if(!x)return;let cur=expCategory(x);
+  modal('Edit expense',`<form id="eeForm" class="formgrid"><div class="field"><label>Date</label><input type="date" id="eeDate" value="${x.date}" required></div><div class="field"><label>Amount</label><input type="number" id="eeAmt" min=".01" step=".01" value="${num(x.amount)}" required></div><div class="field"><label>Category</label><select id="eeCat">${[...new Set([...expCats(),cur])].map(c=>`<option ${c===cur?'selected':''}>${esc(c)}</option>`).join('')}</select></div><div class="field"><label>Count in month</label><input type="month" id="eeMonth" value="${x.month||String(x.date).slice(0,7)}" required></div><div class="field" style="grid-column:1/-1"><label>Details</label><input id="eeNote" value="${esc(x.note||'')}"></div><div class="actions" style="grid-column:1/-1"><button class="btn">Update</button></div></form>`);
+  $('eeForm').onsubmit=e=>{e.preventDefault();Object.assign(x,{date:$('eeDate').value,amount:num($('eeAmt').value),category:$('eeCat').value,month:$('eeMonth').value,note:$('eeNote').value.trim()});closeModal();save();toast('Expense updated.')};
+}
+/* ---- editable weeks per month ---- */
+function monthWeeks(m){
+  let d=db.expenseWeekDefs&&db.expenseWeekDefs[m];if(d&&d.length)return d;
+  let [y,mo]=m.split('-').map(Number),dim=new Date(y,mo,0).getDate(),n=Math.ceil(dim/7);
+  return Array.from({length:n},(_,i)=>({start:`${m}-${String(i*7+1).padStart(2,'0')}`,end:`${m}-${String(Math.min(dim,i*7+7)).padStart(2,'0')}`}));
+}
+function weekOf(m,date){let w=monthWeeks(m),i=w.findIndex(x=>date>=x.start&&date<=x.end);if(i<0){i=0;w.forEach((x,k)=>{if(x.start<=date)i=k})}return i+1}
+let weekDraft=[],weekMonth='';
+function weekRead(){document.querySelectorAll('.wkS').forEach(i=>weekDraft[Number(i.dataset.i)].start=i.value);document.querySelectorAll('.wkE').forEach(i=>weekDraft[Number(i.dataset.i)].end=i.value)}
+function weekRender(){modal('Weeks of '+weekMonth,`<div class="mini" style="margin-bottom:8px">Set when each week starts and ends.</div>${weekDraft.map((w,i)=>`<div class="actions" style="margin-bottom:8px;align-items:center"><strong style="min-width:56px">Week ${i+1}</strong><input type="date" class="wkS" data-i="${i}" value="${w.start}"><input type="date" class="wkE" data-i="${i}" value="${w.end}"><button type="button" class="btn danger small" onclick="weekDel(${i})">✕</button></div>`).join('')}<div class="actions" style="margin-top:10px"><button type="button" class="btn secondary small" onclick="weekAdd()">＋ Add week</button><button type="button" class="btn ghost small" onclick="weekReset()">Reset</button><button type="button" class="btn" onclick="weekSave()">Save</button></div>`)}
+function editWeeks(){weekMonth=$('expenseMonthSelect').value||monthNow();weekDraft=monthWeeks(weekMonth).map(x=>({...x}));weekRender()}
+function weekAdd(){weekRead();let l=weekDraft[weekDraft.length-1],s=l?addDays(l.end,1):weekMonth+'-01';weekDraft.push({start:s,end:addDays(s,6)});weekRender()}
+function weekDel(i){weekRead();if(weekDraft.length>1)weekDraft.splice(i,1);weekRender()}
+function weekReset(){if(db.expenseWeekDefs)delete db.expenseWeekDefs[weekMonth];closeModal();save();toast('Weeks reset.')}
+function weekSave(){weekRead();if(weekDraft.some(w=>!w.start||!w.end||w.end<w.start))return toast('Check dates: end must not be before start.');db.expenseWeekDefs=db.expenseWeekDefs||{};db.expenseWeekDefs[weekMonth]=weekDraft.slice().sort((a,b)=>a.start.localeCompare(b.start));closeModal();save();toast('Weeks saved.')}
+function expCategory(x){if(x.category)return x.category;let n=String(x.note||'');return /rent/i.test(n)?'Rent':/electric|current|power/i.test(n)?'Electricity':/transport|fuel|diesel/i.test(n)?'Transport':/repair|maint/i.test(n)?'Repair':'Other'}
+function monthExpenseItems(m){
+  let it=[],pw=new Map();
+  db.payroll.filter(x=>(x.month||String(x.date||x.weekEnd).slice(0,7))===m).forEach(x=>{let k=x.weekStart+'|'+x.weekEnd;if(!pw.has(k))pw.set(k,{cat:'Staff payment',date:x.weekEnd,type:'Week '+weekOf(m,x.weekEnd),wk:weekOf(m,x.weekEnd),note:'Staff payment · '+fmtDayMonth(x.weekStart)+' – '+fmtDayMonth(x.weekEnd),amount:0});pw.get(k).amount+=num(x.net)});
+  it.push(...pw.values());
+  db.expenses.filter(x=>x.source!=='payroll'&&(x.month||String(x.date).slice(0,7))===m).forEach(x=>it.push({cat:expCategory(x),date:x.date,type:'Week '+weekOf(m,x.date),wk:weekOf(m,x.date),id:x.id,note:x.note||'—',amount:num(x.amount)}));
+  return it;
+}
+function expWeekNo(d){return Math.min(5,Math.ceil(Number(String(d).slice(8,10))/7))}
+function renderExpenseSummary(m,items,whole){
+  let g=new Map();items.forEach(x=>{if(!g.has(x.cat))g.set(x.cat,[]);g.get(x.cat).push(x)});
+  let cats=[...g.keys()].sort((a,b)=>a==='Staff payment'?-1:b==='Staff payment'?1:total(g.get(b),x=>x.amount)-total(g.get(a),x=>x.amount));
+  let grand=total(items,x=>x.amount),billed=total(db.clients,c=>billFor(c,m)),net=billed-grand;
+  $('expenseSummary').innerHTML=items.length?`<div class="tablewrap"><table><tbody>${cats.map(c=>{let l=g.get(c).sort((a,b)=>String(a.date).localeCompare(String(b.date)));return `<tr style="background:var(--panel-alt)"><td colspan="3"><strong>${esc(c)}</strong></td><td><strong>${money(total(l,x=>x.amount))}</strong></td><td></td></tr>`+l.map(x=>`<tr><td>${fmtDayMonth(x.date)}</td><td>${x.type}</td><td>${esc(x.note)}</td><td>${money(x.amount)}</td><td>${x.id?`<button class="btn ghost small" onclick="editExpense('${x.id}')">Edit</button> <button class="btn danger small" onclick="deleteRecord('expenses','${x.id}')">Delete</button>`:''}</td></tr>`).join('')}).join('')}</tbody><tfoot><tr><td colspan="3"><strong>Total expenses</strong></td><td><strong>${money(grand)}</strong></td><td></td></tr>${whole?`<tr><td colspan="3">Bills this month</td><td>${money(billed)}</td><td></td></tr><tr><td colspan="3"><strong>Bills − expenses</strong></td><td><strong style="color:var(--${net<0?'red':'green'})">${money(net)}</strong></td><td></td></tr>`:''}</tfoot></table></div>`:'<div class="empty">No expenses for this selection.</div>';
+}
 function renderExpenses(){
-  let months=expenseMonths(),weeks=expenseWeeks(),mSel=$('expenseMonthSelect'),wSel=$('expenseWeekSelect'),oldM=mSel.value,oldW=wSel.value;
+  fillExpCat();
+  let months=expenseMonths(),mSel=$('expenseMonthSelect'),wSel=$('expenseWeekSelect'),oldM=mSel.value,ow=Number(wSel.value)||0;
   mSel.innerHTML=months.map(m=>`<option value="${m}">${m}</option>`).join('');
-  wSel.innerHTML=weeks.map(w=>`<option value="${w.start}|${w.end}">${fmtDate(w.start)}–${fmtDate(w.end)}</option>`).join('');
   mSel.value=months.includes(oldM)?oldM:($('globalMonth').value||monthNow());
-  wSel.value=weeks.some(w=>w.start+'|'+w.end===oldW)?oldW:(weeks[0]?weeks[0].start+'|'+weeks[0].end:'');
-  let m=mSel.value||monthNow(),[start]=(wSel.value||'').split('|');
-  let weekly=start?db.expenses.filter(x=>(x.expenseType||'weekly')==='weekly'&&(x.weekStart||payrollWeekStart(x.date))===start):[];
-  let wt=total(db.expenses.filter(x=>(x.expenseType||'weekly')==='weekly'&&(x.month||x.date.slice(0,7))===m),x=>x.amount);
-  let monthly=db.expenses.filter(x=>x.expenseType==='monthly'&&(x.month||x.date.slice(0,7))===m),mt=total(monthly,x=>x.amount);
-  let pt=total(db.payroll.filter(x=>(x.month||String(x.date||x.weekEnd).slice(0,7))===m),x=>x.net);
-  $('expenseStats').innerHTML=stat('Selected week',money(total(weekly,x=>x.amount)))+stat('Weekly total',money(wt))+stat('Staff payroll',money(pt))+stat('Month total',money(wt+mt+pt));
-  $('weeklyExpenses').innerHTML=table(['Date','Note','Amount',''],weekly.map(x=>`<tr><td>${fmtDate(x.date)}</td><td>${esc(x.note||'Weekly')}</td><td>${money(x.amount)}</td><td><button class="btn danger small" onclick="deleteRecord('expenses','${x.id}')">Delete</button></td></tr>`),'No weekly expenses.');
-  $('monthlyExpenses').innerHTML=table(['Date','Note','Amount',''],monthly.map(x=>`<tr><td>${fmtDate(x.date)}</td><td>${esc(x.note||'Monthly')}</td><td>${money(x.amount)}</td><td><button class="btn danger small" onclick="deleteRecord('expenses','${x.id}')">Delete</button></td></tr>`),'No monthly expenses.');
+  let m=mSel.value||monthNow(),W=monthWeeks(m),nw=W.length;
+  wSel.innerHTML='<option value="0">Whole month</option>'+W.map((x,i)=>`<option value="${i+1}">Week ${i+1} · ${fmtDayMonth(x.start)}–${fmtDayMonth(x.end)}</option>`).join('');
+  wSel.value=String(ow<=nw?ow:0);
+  let w=Number(wSel.value)||0,all=monthExpenseItems(m),sel=w?all.filter(x=>x.wk===w):all,staffT=total(all.filter(x=>x.cat==='Staff payment'),x=>x.amount),mt=total(all,x=>x.amount);
+  $('expenseStats').innerHTML=stat(w?'Week '+w:'Whole month',money(total(sel,x=>x.amount)))+stat('Month total',money(mt))+stat('Staff payment',money(staffT))+stat('Other expenses',money(mt-staffT));
+  renderExpenseSummary(m,sel,!w);
 }
 
-/* Staff & Payroll */
 function openStaffModal(){
   modal('Add staff',`<form id="sForm" class="formgrid"><div class="field" style="grid-column:1/-1"><label>Name</label><input id="sName" required></div><div class="field"><label>Phone</label><input id="sPhone"></div><div class="field"><label>Weekly rate (6 shifts)</label><input id="sRate" type="number" min="0" step=".01" value="4000" required></div><div class="actions" style="grid-column:1/-1"><button class="btn">Save</button></div></form>`);
   $('sForm').onsubmit=e=>{e.preventDefault();db.staff.push({id:uid(),name:$('sName').value.trim(),phone:$('sPhone').value.trim(),rate:num($('sRate').value)});closeModal();save()};
@@ -1820,16 +1907,28 @@ function renderAttendanceSheet(){
   renderWeeklyPaySummary(currentPayStart(),currentPayEnd());
 }
 function renderWeeklyPaySummary(s,e){
-  $('weeklyPaySummary').innerHTML=table(['Staff','Shifts','OT','Wages','Advance','Returned','Net'],db.staff.map(st=>{let x=staffWeekStats(st,s,e),a=weekAdjustment(st.id,s,e);return `<tr><td><strong>${esc(st.name)}</strong></td><td>${x.normal}</td><td>${x.ot}</td><td>${money(x.gross)}</td><td><input class="inlineInput" type="number" min="0" value="${num(a.advance)}" style="width:90px" onchange="setWeekAdjustment('${st.id}','advance',this.value)"></td><td><input class="inlineInput" type="number" min="0" value="${num(a.returned)}" style="width:90px" onchange="setWeekAdjustment('${st.id}','returned',this.value)"></td><td><strong>${money(weeklyCashDue(st,s,e))}</strong></td></tr>`}),'Add staff.');
+  let T={n:0,o:0,g:0,a:0,r:0,t:0};db.staff.forEach(st=>{let x=staffWeekStats(st,s,e),a=weekAdjustment(st.id,s,e);T.n+=x.normal;T.o+=x.ot;T.g+=x.gross;T.a+=num(a.advance);T.r+=num(a.returned);T.t+=weeklyCashDue(st,s,e)});
+  $('payTotalBar').innerHTML=`<div class="panelhead" style="background:var(--brand2);border-radius:10px;padding:10px 14px;margin-bottom:10px"><span>Total payable · ${fmtDayMonth(s)} – ${fmtDayMonth(e)}</span><strong style="font-size:20px;color:var(--brand)">${money(T.t)}</strong></div>`;
+  $('savePayBtn').textContent='Save payment · '+money(T.t);
+  let payFoot=`<tr><td><strong>Total</strong></td><td>${T.n}</td><td>${T.o}</td><td>${money(T.g)}</td><td>${money(T.a)}</td><td>${money(T.r)}</td><td><strong>${money(T.t)}</strong></td></tr>`;
+  $('weeklyPaySummary').innerHTML=table(['Staff','Shifts','OT','Wages','Advance','Returned','Net'],db.staff.map(st=>{let x=staffWeekStats(st,s,e),a=weekAdjustment(st.id,s,e);return `<tr><td><strong>${esc(st.name)}</strong></td><td>${x.normal}</td><td>${x.ot}</td><td>${money(x.gross)}</td><td><input class="inlineInput" type="number" min="0" value="${num(a.advance)}" style="width:90px" onchange="setWeekAdjustment('${st.id}','advance',this.value)"></td><td><input class="inlineInput" type="number" min="0" value="${num(a.returned)}" style="width:90px" onchange="setWeekAdjustment('${st.id}','returned',this.value)"></td><td><strong>${money(weeklyCashDue(st,s,e))}</strong></td></tr>`}),'Add staff.',payFoot);
   $('staffDueList').innerHTML=table(['Staff','Past due','Advance','Returned','Current due'],db.staff.map(st=>{let past=total(db.payroll.filter(p=>p.staffId===st.id&&p.weekStart<s),p=>num(p.extraPaid||0)-num(p.returned||0)),a=weekAdjustment(st.id,s,e);return `<tr><td>${esc(st.name)}</td><td>${money(past)}</td><td>${money(a.advance)}</td><td>${money(a.returned)}</td><td><strong>${money(Math.max(0,past+num(a.advance)-num(a.returned)))}</strong></td></tr>`}),'No dues.');
 }
 function confirmWeeklyPayroll(){
   let s=currentPayStart(),e=currentPayEnd(),m=$('payAssignedMonth').value||e.slice(0,7);
-  db.staff.forEach(st=>{let x=staffWeekStats(st,s,e),a=weekAdjustment(st.id,s,e),net=weeklyCashDue(st,s,e),rec=db.payroll.find(p=>p.staffId===st.id&&p.weekStart===s&&p.weekEnd===e);if(rec)Object.assign(rec,{gross:x.gross,extraPaid:num(a.advance),returned:num(a.returned),net,month:m,date:e});else db.payroll.push({id:uid(),staffId:st.id,weekStart:s,weekEnd:e,gross:x.gross,extraPaid:num(a.advance),returned:num(a.returned),net,month:m,date:e})});
-  save();toast('Payroll saved.');
+  db.staff.forEach(st=>{let x=staffWeekStats(st,s,e),a=weekAdjustment(st.id,s,e),net=weeklyCashDue(st,s,e),rec=db.payroll.find(p=>p.staffId===st.id&&p.weekStart===s&&p.weekEnd===e);if(rec)Object.assign(rec,{gross:x.gross,normal:x.normal,ot:x.ot,extraPaid:num(a.advance),returned:num(a.returned),net,month:m,date:e});else db.payroll.push({id:uid(),staffId:st.id,weekStart:s,weekEnd:e,gross:x.gross,normal:x.normal,ot:x.ot,extraPaid:num(a.advance),returned:num(a.returned),net,month:m,date:e})});
+  let tot=db.staff.reduce((t,st)=>t+weeklyCashDue(st,s,e),0);save();toast('Saved '+money(tot)+' · added to '+m+' expenses.');
 }
 function renderStaff(){$('staffList').innerHTML=db.staff.map(s=>`<button class="clientitem" onclick="editStaff('${s.id}')"><strong>${esc(s.name)}</strong><small>${money(s.rate)} / 6 shifts</small></button>`).join('')||'<div class="empty">No staff.</div>';renderAttendanceSheet();renderPayrollHistory()}
-function renderPayrollHistory(){$('payrollHistory').innerHTML=table(['Staff','Period','Gross','Net','Month',''],db.payroll.slice().sort((a,b)=>b.weekStart.localeCompare(a.weekStart)).map(p=>`<tr><td>${esc(db.staff.find(s=>s.id===p.staffId)?.name||'Deleted')}</td><td>${fmtDate(p.weekStart)}–${fmtDate(p.weekEnd)}</td><td>${money(p.gross)}</td><td><strong>${money(p.net)}</strong></td><td>${p.month}</td><td><button class="btn danger small" onclick="deleteRecord('payroll','${p.id}')">Delete</button></td></tr>`),'No saved payroll.')}
+function renderPayrollHistory(){
+  let sel=$('payLogWeek');if(!sel)return;let old=sel.value,wk=new Map();
+  db.payroll.forEach(p=>{let k=p.weekStart+'|'+p.weekEnd;if(!wk.has(k))wk.set(k,[]);wk.get(k).push(p)});
+  let keys=[...wk.keys()].sort().reverse();
+  sel.innerHTML='<option value="">— Select a week —</option>'+keys.map(k=>{let [a,b]=k.split('|');return `<option value="${k}">${fmtDate(a)} – ${fmtDate(b)} · ${money(total(wk.get(k),p=>p.net))}</option>`}).join('');
+  sel.value=keys.includes(old)?old:'';
+  let rows=sel.value?wk.get(sel.value):null;
+  $('payrollHistory').innerHTML=!rows?`<div class="empty">${keys.length?'Select a week to see full payment details.':'No saved payroll.'}</div>`:table(['Staff','Shifts','OT','Gross','Advance','Returned','Net','Month',''],rows.map(p=>`<tr><td>${esc(db.staff.find(s=>s.id===p.staffId)?.name||'Deleted')}</td><td>${p.normal??'—'}</td><td>${p.ot??'—'}</td><td>${money(p.gross)}</td><td>${money(p.extraPaid)}</td><td>${money(p.returned)}</td><td><strong>${money(p.net)}</strong></td><td>${p.month}</td><td><button class="btn danger small" onclick="deleteRecord('payroll','${p.id}')">Delete</button></td></tr>`),'',`<tr><td colspan="3"><strong>Week total</strong></td><td>${money(total(rows,p=>p.gross))}</td><td>${money(total(rows,p=>p.extraPaid))}</td><td>${money(total(rows,p=>p.returned))}</td><td><strong>${money(total(rows,p=>p.net))}</strong></td><td colspan="2"></td></tr>`);
+}
 
 /* Job-Work Costing (NO raw material cost) */
 function renderCosting(){
@@ -1881,8 +1980,9 @@ $('modalBack').addEventListener('click',e=>{if(e.target===$('modalBack'))closeMo
 
 /* Event Wiring (Safely Guarded) */
 $('factorySelect')?.addEventListener('change',e=>switchFactoryProfile(e.target.value));
-$('prodMonth')?.addEventListener('change',renderProduction);
+$('prodMonth')?.addEventListener('change',()=>changeDashboardMonth($('prodMonth').value));
 $('billMonth')?.addEventListener('change',renderMonthly);
+$('billGap')?.addEventListener('change',()=>{db.billGapDays=Math.max(0,num($('billGap').value));save();toast('Bills regrouped.')});
 $('billSearch')?.addEventListener('input',renderMonthly);
 $('clientSearch')?.addEventListener('input',renderClients);
 $('costMonth')?.addEventListener('change',renderCosting);
@@ -1892,7 +1992,6 @@ $('expenseWeekSelect')?.addEventListener('change',renderExpenses);
 $('expenseMonthSelect')?.addEventListener('change',renderExpenses);
 $('attendanceMonth')?.addEventListener('change',renderAttendanceSheet);
 ['payPeriodStart','payPeriodEnd','payAssignedMonth'].forEach(id=>$(id)?.addEventListener('change',()=>renderWeeklyPaySummary(currentPayStart(),currentPayEnd())));
-$('expType')?.addEventListener('change',()=>{let w=$('expType')?.value==='weekly';if($('expenseWeekFields'))$('expenseWeekFields').style.display=w?'flex':'none';if($('expenseWeekEndField'))$('expenseWeekEndField').style.display=w?'flex':'none'});
 
 $('rawReceiveForm')?.addEventListener('submit',e=>{
   e.preventDefault();let date=$('rawDate').value,clientId=$('rawClient').value,kg=num($('rawKg').value),note=($('rawNote').value||'').trim();
@@ -1908,16 +2007,14 @@ $('deliveryForm')?.addEventListener('submit',e=>{
   db.deliveries.push(d);$('deliveryBags').value='';save();toast('Delivery recorded.');
 });
 $('expenseForm')?.addEventListener('submit',e=>{
-  e.preventDefault();let type=$('expType').value,date=$('expDate').value;
-  let rec={id:uid(),date,month:$('expAssignedMonth').value||date.slice(0,7),expenseType:type,amount:num($('expAmount').value),note:$('expNote').value.trim(),source:'manual'};
-  if(type==='weekly'){rec.weekStart=$('expWeekStart').value;rec.weekEnd=$('expWeekEnd').value}
+  e.preventDefault();let date=$('expDate').value;
+  let rec={id:uid(),date,month:$('expAssignedMonth').value||date.slice(0,7),expenseType:'monthly',amount:num($('expAmount').value),note:$('expNote').value.trim(),source:'manual',category:$('expCat').value};
   db.expenses.push(rec);$('expAmount').value='';$('expNote').value='';save();toast('Expense added.');
 });
 
 /* Init */
 ['globalMonth','prodMonth','billMonth','intelMonth','costMonth','reportMonth','expAssignedMonth','attendanceMonth','payAssignedMonth'].forEach(id=>{if($(id))$(id).value=monthNow()});
 ['prodDate','expDate','rawDate','deliveryDate'].forEach(id=>{if($(id))$(id).value=today()});
-$('expWeekStart').value=payrollWeekStart(today());$('expWeekEnd').value=addDays(payrollWeekStart(today()),6);
 $('payPeriodStart').value=payrollWeekStart(today());$('payPeriodEnd').value=addDays(payrollWeekStart(today()),6);
 function updateHomeClock(){if($('homeClock'))$('homeClock').textContent=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
 /* Block zooming on mobile and desktop */
